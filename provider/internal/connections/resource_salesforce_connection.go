@@ -92,15 +92,6 @@ var SalesforceSchema = schema.Schema{
 					Computed:            false,
 					Sensitive:           false,
 				},
-				"enable_multicurrency_lookup": schema.BoolAttribute{
-					MarkdownDescription: `Enable multicurrency source field support
-
-    If incremental mode for bulk-syncing from Salesforce formula fields is enabled, setting this to true extends support to accurate currency conversions.`,
-					Required:  false,
-					Optional:  true,
-					Computed:  true,
-					Sensitive: false,
-				},
 				"enable_tooling": schema.BoolAttribute{
 					MarkdownDescription: `Enable support for Tooling API
 
@@ -172,17 +163,16 @@ func (t *SalesforceConnectionResource) Schema(ctx context.Context, req resource.
 }
 
 type SalesforceConf struct {
-	Client_id                   string `mapstructure:"client_id" tfsdk:"client_id"`
-	Client_secret               string `mapstructure:"client_secret" tfsdk:"client_secret"`
-	Connect_mode                string `mapstructure:"connect_mode" tfsdk:"connect_mode"`
-	Daily_api_calls             int64  `mapstructure:"daily_api_calls" tfsdk:"daily_api_calls"`
-	Domain                      string `mapstructure:"domain" tfsdk:"domain"`
-	Enable_multicurrency_lookup bool   `mapstructure:"enable_multicurrency_lookup" tfsdk:"enable_multicurrency_lookup"`
-	Enable_tooling              bool   `mapstructure:"enable_tooling" tfsdk:"enable_tooling"`
-	Enforce_api_limits          bool   `mapstructure:"enforce_api_limits" tfsdk:"enforce_api_limits"`
-	Instance_url_override       string `mapstructure:"instance_url_override" tfsdk:"instance_url_override"`
-	Oauth_refresh_token         string `mapstructure:"oauth_refresh_token" tfsdk:"oauth_refresh_token"`
-	Username                    string `mapstructure:"username" tfsdk:"username"`
+	Client_id             string `mapstructure:"client_id" tfsdk:"client_id"`
+	Client_secret         string `mapstructure:"client_secret" tfsdk:"client_secret"`
+	Connect_mode          string `mapstructure:"connect_mode" tfsdk:"connect_mode"`
+	Daily_api_calls       int64  `mapstructure:"daily_api_calls" tfsdk:"daily_api_calls"`
+	Domain                string `mapstructure:"domain" tfsdk:"domain"`
+	Enable_tooling        bool   `mapstructure:"enable_tooling" tfsdk:"enable_tooling"`
+	Enforce_api_limits    bool   `mapstructure:"enforce_api_limits" tfsdk:"enforce_api_limits"`
+	Instance_url_override string `mapstructure:"instance_url_override" tfsdk:"instance_url_override"`
+	Oauth_refresh_token   string `mapstructure:"oauth_refresh_token" tfsdk:"oauth_refresh_token"`
+	Username              string `mapstructure:"username" tfsdk:"username"`
 }
 
 type SalesforceConnectionResource struct {
@@ -259,17 +249,16 @@ func (r *SalesforceConnectionResource) Create(ctx context.Context, req resource.
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"client_id":                   types.StringType,
-		"client_secret":               types.StringType,
-		"connect_mode":                types.StringType,
-		"daily_api_calls":             types.NumberType,
-		"domain":                      types.StringType,
-		"enable_multicurrency_lookup": types.BoolType,
-		"enable_tooling":              types.BoolType,
-		"enforce_api_limits":          types.BoolType,
-		"instance_url_override":       types.StringType,
-		"oauth_refresh_token":         types.StringType,
-		"username":                    types.StringType,
+		"client_id":             types.StringType,
+		"client_secret":         types.StringType,
+		"connect_mode":          types.StringType,
+		"daily_api_calls":       types.NumberType,
+		"domain":                types.StringType,
+		"enable_tooling":        types.BoolType,
+		"enforce_api_limits":    types.BoolType,
+		"instance_url_override": types.StringType,
+		"oauth_refresh_token":   types.StringType,
+		"username":              types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -340,17 +329,16 @@ func (r *SalesforceConnectionResource) Read(ctx context.Context, req resource.Re
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"client_id":                   types.StringType,
-		"client_secret":               types.StringType,
-		"connect_mode":                types.StringType,
-		"daily_api_calls":             types.NumberType,
-		"domain":                      types.StringType,
-		"enable_multicurrency_lookup": types.BoolType,
-		"enable_tooling":              types.BoolType,
-		"enforce_api_limits":          types.BoolType,
-		"instance_url_override":       types.StringType,
-		"oauth_refresh_token":         types.StringType,
-		"username":                    types.StringType,
+		"client_id":             types.StringType,
+		"client_secret":         types.StringType,
+		"connect_mode":          types.StringType,
+		"daily_api_calls":       types.NumberType,
+		"domain":                types.StringType,
+		"enable_tooling":        types.BoolType,
+		"enforce_api_limits":    types.BoolType,
+		"instance_url_override": types.StringType,
+		"oauth_refresh_token":   types.StringType,
+		"username":              types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -431,17 +419,16 @@ func (r *SalesforceConnectionResource) Update(ctx context.Context, req resource.
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"client_id":                   types.StringType,
-		"client_secret":               types.StringType,
-		"connect_mode":                types.StringType,
-		"daily_api_calls":             types.NumberType,
-		"domain":                      types.StringType,
-		"enable_multicurrency_lookup": types.BoolType,
-		"enable_tooling":              types.BoolType,
-		"enforce_api_limits":          types.BoolType,
-		"instance_url_override":       types.StringType,
-		"oauth_refresh_token":         types.StringType,
-		"username":                    types.StringType,
+		"client_id":             types.StringType,
+		"client_secret":         types.StringType,
+		"connect_mode":          types.StringType,
+		"daily_api_calls":       types.NumberType,
+		"domain":                types.StringType,
+		"enable_tooling":        types.BoolType,
+		"enforce_api_limits":    types.BoolType,
+		"instance_url_override": types.StringType,
+		"oauth_refresh_token":   types.StringType,
+		"username":              types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)

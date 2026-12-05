@@ -1,1 +1,1 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"api_key":{"type":"string","title":"API key","sensitive":true}},"type":"object","required":["api_key"]}
+{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"api_key":{"type":"string","title":"API key","description":"PartnerPage API key used by both the legacy and directory APIs.","sensitive":true}},"type":"object","required":["api_key"]}
