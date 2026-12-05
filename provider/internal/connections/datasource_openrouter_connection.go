@@ -6,9 +6,12 @@ package connections
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/mitchellh/mapstructure"
 	"github.com/polytomic/terraform-provider-polytomic/internal/providerclient"
 )
 
@@ -47,14 +50,56 @@ func (d *OpenrouterConnectionDataSource) Schema(ctx context.Context, req datasou
 				Computed:            true,
 			},
 			"configuration": schema.SingleNestedAttribute{
-				Attributes: map[string]schema.Attribute{},
-				Optional:   true,
+				Attributes: map[string]schema.Attribute{
+					"auto_add_workspaces": schema.BoolAttribute{
+						MarkdownDescription: `Automatically add new workspaces
+
+    Whether workspaces created later are added automatically.`,
+						Computed: true,
+					},
+					"include_content": schema.BoolAttribute{
+						MarkdownDescription: `Include prompt and response content
+
+    Whether prompt and response content is included in the exported traces. Default: <code>false</code>.`,
+						Computed: true,
+					},
+					"sampling_rate": schema.NumberAttribute{
+						MarkdownDescription: `Sampling rate
+
+    Sampling rate between 0.0001 and 1, where 1 is 100%. Default: <code>1</code>.`,
+						Computed: true,
+					},
+					"workspaces": schema.SetNestedAttribute{
+						MarkdownDescription: `The OpenRouter workspaces to include.`,
+						Computed:            true,
+						NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"label": schema.StringAttribute{
+									MarkdownDescription: ``,
+									Computed:            true,
+								},
+								"value": schema.StringAttribute{
+									MarkdownDescription: ``,
+									Computed:            true,
+								},
+							},
+						},
+					},
+				},
+				Optional: true,
 			},
 		},
 	}
 }
 
 type OpenrouterDataSourceConf struct {
+	Auto_add_workspaces bool  `mapstructure:"auto_add_workspaces" tfsdk:"auto_add_workspaces"`
+	Include_content     bool  `mapstructure:"include_content" tfsdk:"include_content"`
+	Sampling_rate       int64 `mapstructure:"sampling_rate" tfsdk:"sampling_rate"`
+	Workspaces          []struct {
+		Label string `mapstructure:"label" tfsdk:"label"`
+		Value string `mapstructure:"value" tfsdk:"value"`
+	} `mapstructure:"workspaces" tfsdk:"workspaces"`
 }
 
 func (d *OpenrouterConnectionDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -82,6 +127,32 @@ func (d *OpenrouterConnectionDataSource) Read(ctx context.Context, req datasourc
 	data.Id = types.StringPointerValue(connection.Data.ID)
 	data.Name = types.StringPointerValue(connection.Data.Name)
 	data.Organization = types.StringPointerValue(connection.Data.OrganizationID)
+
+	conf := OpenrouterDataSourceConf{}
+	err = mapstructure.Decode(connection.Data.Configuration, &conf)
+	if err != nil {
+		resp.Diagnostics.AddError("Error decoding connection configuration", err.Error())
+		return
+	}
+
+	var diags diag.Diagnostics
+	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
+		"auto_add_workspaces": types.BoolType,
+		"include_content":     types.BoolType,
+		"sampling_rate":       types.NumberType,
+		"workspaces": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
+	}, conf)
+	if diags.HasError() {
+		resp.Diagnostics.Append(diags...)
+		return
+	}
 
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
