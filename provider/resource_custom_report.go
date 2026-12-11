@@ -37,7 +37,6 @@ type customReportModel struct {
 	Name            types.String `tfsdk:"name"`
 	Dataset         types.String `tfsdk:"dataset"`
 	Fields          types.List   `tfsdk:"fields"`
-	TimeField       types.String `tfsdk:"time_field"`
 	TimeGranularity types.String `tfsdk:"time_granularity"`
 	SchemaID        types.String `tfsdk:"schema_id"`
 	Breakdowns      types.List   `tfsdk:"breakdowns"`
@@ -88,14 +87,8 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 				ElementType:         types.StringType,
 				Validators:          []validator.List{listvalidator.SizeAtLeast(1), listvalidator.ValueStringsAre(trimmed)},
 			},
-			"time_field": schema.StringAttribute{
-				MarkdownDescription: "Advanced option. Usually omit this field and use `time_granularity` to select a time breakdown. Specify a field if multiple options share the requested granularity. Omit both time settings for Google Cloud Monitoring's sync interval, or for running totals where supported.",
-				Optional:            true,
-				Computed:            true,
-				Validators:          []validator.String{trimmed},
-			},
 			"time_granularity": schema.StringAttribute{
-				MarkdownDescription: "Grain of the time field, such as `day` or `hour`, where supported.",
+				MarkdownDescription: "Time breakdown, such as `day` or `hour`. Polytomic selects the corresponding time field. Omit for Google Cloud Monitoring's sync interval, or for running totals where supported.",
 				Optional:            true,
 				Validators:          []validator.String{trimmed},
 			},
@@ -120,8 +113,6 @@ func (r *customReportResource) Configure(_ context.Context, req resource.Configu
 func (r *customReportResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data customReportModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	var timeField types.String
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("time_field"), &timeField)...)
 	var fields []string
 	resp.Diagnostics.Append(data.Fields.ElementsAs(ctx, &fields, false)...)
 	if resp.Diagnostics.HasError() {
@@ -136,7 +127,6 @@ func (r *customReportResource) Create(ctx context.Context, req resource.CreateRe
 	input := &polytomic.CreateCustomReportRequest{
 		Name:            data.Name.ValueString(),
 		Fields:          fields,
-		TimeField:       timeField.ValueStringPointer(),
 		TimeGranularity: data.TimeGranularity.ValueStringPointer(),
 	}
 	if !data.Dataset.IsUnknown() {
@@ -199,8 +189,6 @@ func (r *customReportResource) Read(ctx context.Context, req resource.ReadReques
 func (r *customReportResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data customReportModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	var timeField types.String
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("time_field"), &timeField)...)
 	var fields []string
 	resp.Diagnostics.Append(data.Fields.ElementsAs(ctx, &fields, false)...)
 	if resp.Diagnostics.HasError() {
@@ -214,7 +202,6 @@ func (r *customReportResource) Update(ctx context.Context, req resource.UpdateRe
 	result, err := client.Schemas.UpdateCustomReport(ctx, data.ConnectionID.ValueString(), data.ID.ValueString(), &polytomic.UpdateCustomReportRequest{
 		Name:            data.Name.ValueString(),
 		Fields:          fields,
-		TimeField:       timeField.ValueStringPointer(),
 		TimeGranularity: data.TimeGranularity.ValueStringPointer(),
 		// Dataset is immutable and the API preserves it when omitted.
 	})
@@ -265,7 +252,6 @@ func (data *customReportModel) readResult(ctx context.Context, result *polytomic
 	data.SchemaID = types.StringPointerValue(report.SchemaID)
 	data.Name = types.StringPointerValue(report.Name)
 	data.Dataset = types.StringPointerValue(report.Dataset)
-	data.TimeField = types.StringPointerValue(report.TimeField)
 	data.TimeGranularity = types.StringPointerValue(report.TimeGranularity)
 	var diags diag.Diagnostics
 	data.Fields, diags = types.ListValueFrom(ctx, types.StringType, report.Fields)

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"sync"
 	"testing"
 
@@ -120,16 +121,21 @@ resource "polytomic_custom_report" "daily" {
 		ProtoV6ProviderFactories: TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
+				Config:      config("Monitoring report", `["p95"]`, `time_field = "interval_start"`),
+				ExpectError: regexp.MustCompile(`An argument named "time_field" is not expected here`),
+			},
+			{
 				Config: config("Original report", `["campaign.name", "metrics.clicks"]`, `time_granularity = "day"`),
 				Check: resource.ComposeTestCheckFunc(checkState,
-					resource.TestCheckResourceAttr(address, "time_field", "segments.date")),
+					resource.TestCheckResourceAttr(address, "time_granularity", "day"),
+					resource.TestCheckNoResourceAttr(address, "time_field")),
 			},
 			{
 				Config: config("Renamed report", `["metrics.clicks", "campaign.name"]`, `time_granularity = "month"`),
 				Check: resource.ComposeTestCheckFunc(checkState,
 					resource.TestCheckResourceAttr(address, "name", "Renamed report"),
 					resource.TestCheckResourceAttr(address, "fields.0", "metrics.clicks"),
-					resource.TestCheckResourceAttr(address, "time_field", "segments.month")),
+					resource.TestCheckResourceAttr(address, "time_granularity", "month")),
 			},
 			{
 				ResourceName:      address,
@@ -140,7 +146,7 @@ resource "polytomic_custom_report" "daily" {
 			{
 				Config: updated,
 				Check: resource.ComposeTestCheckFunc(checkState,
-					resource.TestCheckNoResourceAttr(address, "time_field")),
+					resource.TestCheckNoResourceAttr(address, "time_granularity")),
 			},
 			{
 				Config: config("Monitoring report", `["p95"]`, `dataset = "monitoring"`),
@@ -151,7 +157,7 @@ resource "polytomic_custom_report" "daily" {
 					resource.TestCheckResourceAttr(address, "id", newID),
 					resource.TestCheckResourceAttr(address, "schema_id", newKey),
 					resource.TestCheckResourceAttr(address, "dataset", "monitoring"),
-					resource.TestCheckResourceAttr(address, "time_field", "interval_start"),
+					resource.TestCheckNoResourceAttr(address, "time_field"),
 					resource.TestCheckNoResourceAttr(address, "time_granularity")),
 			},
 		},
