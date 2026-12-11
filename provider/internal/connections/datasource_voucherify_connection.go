@@ -59,6 +59,12 @@ func (d *VoucherifyConnectionDataSource) Schema(ctx context.Context, req datasou
 						MarkdownDescription: `Management API ID`,
 						Computed:            true,
 					},
+					"ratelimit_rpm": schema.Int64Attribute{
+						MarkdownDescription: `Maximum requests per minute
+
+    The maximum number of Voucherify API requests per minute Polytomic should make. When omitted, it is set to 70% of the project's limit, or 50 if that limit cannot be read.`,
+						Computed: true,
+					},
 					"region": schema.StringAttribute{
 						MarkdownDescription: `Valid values: <code>na</code> (North America), <code>eu</code> (Europe), <code>asia</code> (Asia). Default: <code>na</code>.`,
 						Computed:            true,
@@ -73,6 +79,7 @@ func (d *VoucherifyConnectionDataSource) Schema(ctx context.Context, req datasou
 type VoucherifyDataSourceConf struct {
 	Application_id string `mapstructure:"application_id" tfsdk:"application_id"`
 	Management_id  string `mapstructure:"management_id" tfsdk:"management_id"`
+	Ratelimit_rpm  int64  `mapstructure:"ratelimit_rpm" tfsdk:"ratelimit_rpm"`
 	Region         string `mapstructure:"region" tfsdk:"region"`
 }
 
@@ -113,6 +120,7 @@ func (d *VoucherifyConnectionDataSource) Read(ctx context.Context, req datasourc
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"application_id": types.StringType,
 		"management_id":  types.StringType,
+		"ratelimit_rpm":  types.NumberType,
 		"region":         types.StringType,
 	}, conf)
 	if diags.HasError() {
