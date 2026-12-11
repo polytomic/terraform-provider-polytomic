@@ -63,9 +63,6 @@ state before it will take effect on a destroy operation.
 - `auto_add_properties` (Boolean) Automatically add new properties
 - `client_id` (String, Sensitive)
 - `client_secret` (String, Sensitive)
-- `custom_reports` (String) Custom reports
-
-    One report per line. Format is a report name followed by a comma-separated list of fields. e.g. newUsersByDay:date,newUsers
 - `oauth_refresh_token` (String, Sensitive)
 - `properties` (Attributes Set) See [below for nested schema](#nestedatt--configuration--properties).
 - `service_account` (String, Sensitive) Service account key

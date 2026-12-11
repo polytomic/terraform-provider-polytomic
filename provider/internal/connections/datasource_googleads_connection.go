@@ -81,12 +81,6 @@ func (d *GoogleadsConnectionDataSource) Schema(ctx context.Context, req datasour
 						MarkdownDescription: `Connected user's email`,
 						Computed:            true,
 					},
-					"custom_reports": schema.StringAttribute{
-						MarkdownDescription: `Custom reports
-
-    One report per line. Format is a report name:ads object:field list. e.g. myReport:ad_groups:campaign.id,metrics.clicks`,
-						Computed: true,
-					},
 					"use_data_manager_apis": schema.BoolAttribute{
 						MarkdownDescription: `Use Data Manager APIs
 
@@ -108,7 +102,6 @@ type GoogleadsDataSourceConf struct {
 	Auto_add_accounts     bool   `mapstructure:"auto_add_accounts" tfsdk:"auto_add_accounts"`
 	Blanket_user_consent  bool   `mapstructure:"blanket_user_consent" tfsdk:"blanket_user_consent"`
 	Connected_user        string `mapstructure:"connected_user" tfsdk:"connected_user"`
-	Custom_reports        string `mapstructure:"custom_reports" tfsdk:"custom_reports"`
 	Use_data_manager_apis bool   `mapstructure:"use_data_manager_apis" tfsdk:"use_data_manager_apis"`
 }
 
@@ -158,7 +151,6 @@ func (d *GoogleadsConnectionDataSource) Read(ctx context.Context, req datasource
 		"auto_add_accounts":     types.BoolType,
 		"blanket_user_consent":  types.BoolType,
 		"connected_user":        types.StringType,
-		"custom_reports":        types.StringType,
 		"use_data_manager_apis": types.BoolType,
 	}, conf)
 	if diags.HasError() {
