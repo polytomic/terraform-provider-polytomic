@@ -251,6 +251,10 @@ func (r *customReportResource) ImportState(ctx context.Context, req resource.Imp
 		return
 	}
 	report := result.GetData()
+	if pointer.GetString(report.GetConnectionID()) != uuid.MustParse(parts[1]).String() {
+		resp.Diagnostics.AddError("Cannot import custom report through a shared connection", "Use the owning connection ID returned by the custom report API. Terraform cannot update or delete the report through a shared connection.")
+		return
+	}
 	if pointer.GetString(report.GetTimeField()) != "" {
 		datasets, err := client.Schemas.ListCustomReportDatasets(ctx, parts[1])
 		if err != nil {

@@ -18,6 +18,7 @@ func TestCustomReportLifecycle(t *testing.T) {
 	const (
 		org      = "22c86135-fc64-4d26-8d32-c9c79079f070"
 		conn     = "aab123aa-27f3-abc1-9999-abcde123a4aa"
+		shared   = "aab123aa-27f3-abc1-9999-abcde123a4bb"
 		id       = "4b43170b-9677-4132-82b2-5aaf04fa0dba"
 		legacyID = "eab123aa-27f3-abc1-9999-abcde123a4aa"
 		schemaID = "custom_report:campaign:original"
@@ -44,7 +45,9 @@ func TestCustomReportLifecycle(t *testing.T) {
 				{"id":"monitoring","time_options":[{"field":"interval_start"}]}
 			]}`)
 		case r.Method == http.MethodGet && r.URL.Path == reports+"/"+legacyID:
-			fmt.Fprintf(w, `{"data":{"id":%q,"schema_id":"legacy","dataset":"campaign","name":"Legacy daily report","fields":["metrics.clicks"],"time_field":"segments.date"}}`, legacyID)
+			fmt.Fprintf(w, `{"data":{"connection_id":%q,"id":%q,"schema_id":"legacy","dataset":"campaign","name":"Legacy daily report","fields":["metrics.clicks"],"time_field":"segments.date"}}`, conn, legacyID)
+		case r.Method == http.MethodGet && r.URL.Path == "/api/connections/"+shared+"/custom-reports/"+id:
+			fmt.Fprintf(w, `{"data":{"connection_id":%q,"id":%q,"schema_id":%q,"dataset":"ad_performance","name":"Shared totals","fields":["clicks"]}}`, conn, id, schemaID)
 		case r.Method == http.MethodPost && r.URL.Path == reports:
 			createAttempts++
 			if createAttempts == 1 {
@@ -161,6 +164,12 @@ resource "polytomic_custom_report" "daily" {
 				ImportState:   true,
 				ImportStateId: org + "/" + conn + "/" + legacyID,
 				ExpectError:   regexp.MustCompile(`Cannot import custom report time settings`),
+			},
+			{
+				ResourceName:  address,
+				ImportState:   true,
+				ImportStateId: org + "/" + shared + "/" + id,
+				ExpectError:   regexp.MustCompile(`Cannot import custom report through a shared connection`),
 			},
 			{
 				Config: updated,
