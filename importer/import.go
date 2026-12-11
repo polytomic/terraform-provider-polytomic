@@ -28,7 +28,7 @@ type Importable interface {
 	Variables() []Variable
 }
 
-func Init(ctx context.Context, clientProvider *providerclient.Provider, organizations, outputPath string, recreate, includePermissions, includeSchemaOverrides bool) {
+func Init(ctx context.Context, clientProvider *providerclient.Provider, organizations, outputPath string, recreate, includePermissions, includeSchemaOverrides, includeCustomReports bool) {
 	err := createDirectory(outputPath)
 	if err != nil {
 		log.Fatal().AnErr("error", err).Msg("failed to create directory")
@@ -79,7 +79,7 @@ func Init(ctx context.Context, clientProvider *providerclient.Provider, organiza
 			if err != nil {
 				log.Fatal().AnErr("error", err).Msg("failed to create organization client")
 			}
-			importOrganization(ctx, org, orgClient, orgPath, recreate, includePermissions, includeSchemaOverrides, true)
+			importOrganization(ctx, org, orgClient, orgPath, recreate, includePermissions, includeSchemaOverrides, includeCustomReports, true)
 		}
 	} else {
 		// Single organization - use it directly
@@ -87,12 +87,12 @@ func Init(ctx context.Context, clientProvider *providerclient.Provider, organiza
 		if err != nil {
 			log.Fatal().AnErr("error", err).Msg("failed to create organization client")
 		}
-		importOrganization(ctx, targetOrgs[0], orgClient, outputPath, recreate, includePermissions, includeSchemaOverrides, false)
+		importOrganization(ctx, targetOrgs[0], orgClient, outputPath, recreate, includePermissions, includeSchemaOverrides, includeCustomReports, false)
 	}
 }
 
 // importOrganization imports resources for a single organization
-func importOrganization(ctx context.Context, org *polytomic.Organization, c *ptclient.Client, path string, recreate, includePermissions, includeSchemaOverrides, orgResource bool) {
+func importOrganization(ctx context.Context, org *polytomic.Organization, c *ptclient.Client, path string, recreate, includePermissions, includeSchemaOverrides, includeCustomReports, orgResource bool) {
 	log.Info().
 		Str("org_id", pointer.Get(org.ID)).
 		Str("org_name", pointer.Get(org.Name)).
@@ -109,9 +109,14 @@ func importOrganization(ctx context.Context, org *polytomic.Organization, c *ptc
 		NewGlobalErrorSubscribers(c),
 		NewConnections(c),
 		NewModels(c),
-		NewBulkSyncs(c),
-		NewSyncs(c),
 	}
+	bulkSyncs := NewBulkSyncs(c)
+	if includeCustomReports {
+		reports := NewCustomReports(c, pointer.Get(org.ID))
+		bulkSyncs.reportSchemaRefs = reports.schemaRefs
+		importables = append(importables, reports)
+	}
+	importables = append(importables, bulkSyncs, NewSyncs(c))
 
 	if includePermissions {
 		importables = append(importables, NewRoles(c))

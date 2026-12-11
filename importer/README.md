@@ -43,6 +43,7 @@ page.
 - `--replace`: Replace existing files (otherwise the command will fail if files exist)
 - `--include-permissions`: Include role and policy resources in the import
 - `--include-schema-overrides`: Include user-defined schema fields, field type overrides, and primary key overrides. This fetches every field of every schema on each connection, which can be slow for connections with many schemas.
+- `--include-custom-reports`: Include stored custom reports in `custom_reports.tf` and `import.sh`. Reports on shared connections and reports whose stored time field cannot be inferred from `time_granularity` are skipped. Dated reports and Google Cloud Monitoring reports require a deployment with custom report time field inference.
 
 ## Authentication Options
 

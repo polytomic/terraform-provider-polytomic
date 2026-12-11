@@ -33,11 +33,13 @@ func newRootCmd(version string) *cobra.Command {
 	runCmd.PersistentFlags().Bool("replace", false, "Replace existing files")
 	runCmd.PersistentFlags().Bool("include-permissions", false, "Include permission resources")
 	runCmd.PersistentFlags().Bool("include-schema-overrides", false, "Include connection schema field and primary key overrides (fetches every field of every schema)")
+	runCmd.PersistentFlags().Bool("include-custom-reports", false, "Include stored custom reports")
 	viper.BindPFlag("output", runCmd.PersistentFlags().Lookup("output"))
 	viper.BindPFlag("organizations", runCmd.PersistentFlags().Lookup("organizations"))
 	viper.BindPFlag("replace", runCmd.PersistentFlags().Lookup("replace"))
 	viper.BindPFlag("include-permissions", runCmd.PersistentFlags().Lookup("include-permissions"))
 	viper.BindPFlag("include-schema-overrides", runCmd.PersistentFlags().Lookup("include-schema-overrides"))
+	viper.BindPFlag("include-custom-reports", runCmd.PersistentFlags().Lookup("include-custom-reports"))
 
 	// Register commands
 	rootCmd.AddCommand(runCmd)

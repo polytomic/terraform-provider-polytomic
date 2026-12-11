@@ -261,7 +261,7 @@ func (r *customReportResource) ImportState(ctx context.Context, req resource.Imp
 			resp.Diagnostics.AddError("Error checking custom report time options", err.Error())
 			return
 		}
-		if !canInferCustomReportTime(report, datasets.GetData()) {
+		if !CustomReportTimeIsInferable(report, datasets.GetData()) {
 			resp.Diagnostics.AddError("Cannot import custom report time settings", "Terraform cannot reproduce the report's stored time field from its granularity. If the field matches a unique granularity, update the existing report through the REST API to set that granularity, then retry the import. Otherwise, continue managing the report through the REST API.")
 			return
 		}
@@ -271,8 +271,9 @@ func (r *customReportResource) ImportState(ctx context.Context, req resource.Imp
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[2])...)
 }
 
-// Match the API's inference rules without rewriting the stored time field.
-func canInferCustomReportTime(report *polytomic.CustomReportResponse, datasets []*polytomic.CustomReportDataset) bool {
+// CustomReportTimeIsInferable reports whether the API can reproduce a stored
+// report's time field when Terraform sends only its granularity.
+func CustomReportTimeIsInferable(report *polytomic.CustomReportResponse, datasets []*polytomic.CustomReportDataset) bool {
 	i := slices.IndexFunc(datasets, func(dataset *polytomic.CustomReportDataset) bool {
 		return pointer.GetString(dataset.GetID()) == pointer.GetString(report.GetDataset())
 	})
