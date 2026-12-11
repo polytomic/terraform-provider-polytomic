@@ -19,6 +19,7 @@ func TestCustomReportLifecycle(t *testing.T) {
 		org      = "22c86135-fc64-4d26-8d32-c9c79079f070"
 		conn     = "aab123aa-27f3-abc1-9999-abcde123a4aa"
 		id       = "4b43170b-9677-4132-82b2-5aaf04fa0dba"
+		legacyID = "eab123aa-27f3-abc1-9999-abcde123a4aa"
 		schemaID = "custom_report:campaign:original"
 		newID    = "423f9371-bd9f-4e3e-acef-4cd2366ce539"
 		newKey   = "custom_report_renamed_report"
@@ -36,6 +37,14 @@ func TestCustomReportLifecycle(t *testing.T) {
 		switch {
 		case r.Method == http.MethodGet && (r.URL.Path == connPath || r.URL.Path == "/api/me"):
 			fmt.Fprintf(w, `{"data":{"organization_id":%q}}`, org)
+		case r.Method == http.MethodGet && r.URL.Path == reports+"/datasets":
+			fmt.Fprint(w, `{"data":[
+				{"id":"ad_performance","default":true,"time_options":[{"field":"date","granularity":"day"},{"field":"date","granularity":"month"},{}]},
+				{"id":"campaign","time_options":[{"field":"segments.date","granularity":"day"},{}]},
+				{"id":"monitoring","time_options":[{"field":"interval_start"}]}
+			]}`)
+		case r.Method == http.MethodGet && r.URL.Path == reports+"/"+legacyID:
+			fmt.Fprintf(w, `{"data":{"id":%q,"schema_id":"legacy","dataset":"campaign","name":"Legacy daily report","fields":["metrics.clicks"],"time_field":"segments.date"}}`, legacyID)
 		case r.Method == http.MethodPost && r.URL.Path == reports:
 			createAttempts++
 			if createAttempts == 1 {
@@ -50,11 +59,12 @@ func TestCustomReportLifecycle(t *testing.T) {
 			}
 			if createAttempts == 2 {
 				assert.NotContains(t, report, "dataset", "the server supplies the default")
-				assert.Equal(t, []any{"campaign.name", "metrics.clicks"}, report["fields"])
+				assert.Equal(t, []any{"campaign", "clicks"}, report["fields"])
 				assert.NotContains(t, report, "time_field", "the server resolves the field")
 				assert.Equal(t, "day", report["time_granularity"])
-				report["time_field"] = "segments.date"
-				report["dataset"], report["id"], report["schema_id"] = "campaign", id, schemaID
+				report["time_field"] = "date"
+				report["dataset"], report["id"], report["schema_id"] = "ad_performance", id, schemaID
+				report["breakdowns"] = []string{"campaign"}
 			} else {
 				assert.Equal(t, "monitoring", report["dataset"])
 				assert.NotContains(t, report, "time_granularity")
@@ -63,7 +73,6 @@ func TestCustomReportLifecycle(t *testing.T) {
 				report["id"], report["schema_id"] = newID, newKey
 			}
 			report["connection_id"] = conn
-			report["breakdowns"] = []string{"campaign.name"}
 			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"data": report}))
 		case r.Method == http.MethodGet && report != nil && r.URL.Path == reports+"/"+fmt.Sprint(report["id"]):
 			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"data": report}))
@@ -75,11 +84,11 @@ func TestCustomReportLifecycle(t *testing.T) {
 			}
 			assert.NotContains(t, input, "dataset", "updates retain the existing dataset")
 			assert.NotContains(t, input, "time_field")
-			assert.Equal(t, []any{"metrics.clicks", "campaign.name"}, input["fields"])
+			assert.Equal(t, []any{"clicks", "campaign"}, input["fields"])
 			report["name"], report["fields"] = input["name"], input["fields"]
 			if grain, ok := input["time_granularity"]; ok {
 				assert.Equal(t, "month", grain)
-				report["time_field"], report["time_granularity"] = "segments.month", grain
+				report["time_field"], report["time_granularity"] = "date", grain
 			} else {
 				delete(report, "time_field")
 				delete(report, "time_granularity")
@@ -109,12 +118,12 @@ resource "polytomic_custom_report" "daily" {
 }
 `, srv.URL, conn, name, fields, extra)
 	}
-	updated := config("Renamed report", `["metrics.clicks", "campaign.name"]`, "")
+	updated := config("Renamed report", `["clicks", "campaign"]`, "")
 	checkState := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttr(address, "id", id),
 		resource.TestCheckResourceAttr(address, "schema_id", schemaID),
-		resource.TestCheckResourceAttr(address, "dataset", "campaign"),
-		resource.TestCheckResourceAttr(address, "breakdowns.0", "campaign.name"),
+		resource.TestCheckResourceAttr(address, "dataset", "ad_performance"),
+		resource.TestCheckResourceAttr(address, "breakdowns.0", "campaign"),
 	)
 	resource.Test(t, resource.TestCase{
 		IsUnitTest:               true,
@@ -125,16 +134,20 @@ resource "polytomic_custom_report" "daily" {
 				ExpectError: regexp.MustCompile(`An argument named "time_field" is not expected here`),
 			},
 			{
-				Config: config("Original report", `["campaign.name", "metrics.clicks"]`, `time_granularity = "day"`),
+				Config:      config("Original report", `["campaign", "clicks"]`, `organization = ""`),
+				ExpectError: regexp.MustCompile(`Attribute organization must not be empty`),
+			},
+			{
+				Config: config("Original report", `["campaign", "clicks"]`, `time_granularity = "day"`),
 				Check: resource.ComposeTestCheckFunc(checkState,
 					resource.TestCheckResourceAttr(address, "time_granularity", "day"),
 					resource.TestCheckNoResourceAttr(address, "time_field")),
 			},
 			{
-				Config: config("Renamed report", `["metrics.clicks", "campaign.name"]`, `time_granularity = "month"`),
+				Config: config("Renamed report", `["clicks", "campaign"]`, `time_granularity = "month"`),
 				Check: resource.ComposeTestCheckFunc(checkState,
 					resource.TestCheckResourceAttr(address, "name", "Renamed report"),
-					resource.TestCheckResourceAttr(address, "fields.0", "metrics.clicks"),
+					resource.TestCheckResourceAttr(address, "fields.0", "clicks"),
 					resource.TestCheckResourceAttr(address, "time_granularity", "month")),
 			},
 			{
@@ -142,6 +155,12 @@ resource "polytomic_custom_report" "daily" {
 				ImportState:       true,
 				ImportStateId:     org + "/" + conn + "/" + id,
 				ImportStateVerify: true,
+			},
+			{
+				ResourceName:  address,
+				ImportState:   true,
+				ImportStateId: org + "/" + conn + "/" + legacyID,
+				ExpectError:   regexp.MustCompile(`Cannot import custom report time settings`),
 			},
 			{
 				Config: updated,
@@ -159,6 +178,12 @@ resource "polytomic_custom_report" "daily" {
 					resource.TestCheckResourceAttr(address, "dataset", "monitoring"),
 					resource.TestCheckNoResourceAttr(address, "time_field"),
 					resource.TestCheckNoResourceAttr(address, "time_granularity")),
+			},
+			{
+				ResourceName:      address,
+				ImportState:       true,
+				ImportStateId:     org + "/" + conn + "/" + newID,
+				ImportStateVerify: true,
 			},
 		},
 	})

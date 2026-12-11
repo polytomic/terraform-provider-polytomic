@@ -5,9 +5,11 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/AlekSi/pointer"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -62,6 +64,7 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 				MarkdownDescription: "Organization ID. Required for partner or deployment key authentication.",
 				Optional:            true,
 				Computed:            true,
+				Validators:          []validator.String{trimmed},
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"connection_id": schema.StringAttribute{
@@ -75,7 +78,7 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 				Validators:          []validator.String{trimmed},
 			},
 			"dataset": schema.StringAttribute{
-				MarkdownDescription: "Dataset ID. If omitted, the API chooses the connection's default on create and keeps the dataset on update. Changing it replaces the report.",
+				MarkdownDescription: "Dataset ID. Required on create unless the connection advertises a default dataset. Omitting it on update keeps the current dataset. Changing it replaces the report.",
 				Optional:            true,
 				Computed:            true,
 				Validators:          []validator.String{trimmed},
@@ -237,9 +240,58 @@ func (r *customReportResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("Invalid import ID", "Expected organization/connection_id/report_id. Use the report UUID, not the schema ID.")
 		return
 	}
+	client, err := r.provider.Client(ctx, parts[0])
+	if err != nil {
+		resp.Diagnostics.AddError("Error getting client", err.Error())
+		return
+	}
+	result, err := client.Schemas.GetCustomReport(ctx, parts[1], parts[2])
+	if err != nil {
+		resp.Diagnostics.AddError("Error reading custom report", err.Error())
+		return
+	}
+	report := result.GetData()
+	if pointer.GetString(report.GetTimeField()) != "" {
+		datasets, err := client.Schemas.ListCustomReportDatasets(ctx, parts[1])
+		if err != nil {
+			resp.Diagnostics.AddError("Error checking custom report time options", err.Error())
+			return
+		}
+		if !canInferCustomReportTime(report, datasets.GetData()) {
+			resp.Diagnostics.AddError("Cannot import custom report time settings", "Terraform cannot reproduce the report's stored time field from its granularity. If the field matches a unique granularity, update the existing report through the REST API to set that granularity, then retry the import. Otherwise, continue managing the report through the REST API.")
+			return
+		}
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("organization"), parts[0])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("connection_id"), parts[1])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[2])...)
+}
+
+// Match the API's inference rules without rewriting the stored time field.
+func canInferCustomReportTime(report *polytomic.CustomReportResponse, datasets []*polytomic.CustomReportDataset) bool {
+	i := slices.IndexFunc(datasets, func(dataset *polytomic.CustomReportDataset) bool {
+		return pointer.GetString(dataset.GetID()) == pointer.GetString(report.GetDataset())
+	})
+	if i < 0 {
+		return false
+	}
+	options := datasets[i].TimeOptions
+	field, grain := pointer.GetString(report.TimeField), pointer.GetString(report.TimeGranularity)
+	if grain == "" && len(options) != 1 {
+		return false
+	}
+	matched := false
+	for _, option := range options {
+		candidate := pointer.GetString(option.GetField())
+		if candidate == "" || pointer.GetString(option.GetGranularity()) != grain {
+			continue
+		}
+		if candidate != field {
+			return false
+		}
+		matched = true
+	}
+	return matched
 }
 
 func (data *customReportModel) readResult(ctx context.Context, result *polytomic.CustomReportEnvelope, diagnostics *diag.Diagnostics) {

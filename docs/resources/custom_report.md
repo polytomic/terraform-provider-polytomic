@@ -9,7 +9,9 @@ description: |-
 
 Manage a stored custom report on a connection that supports custom reports. Use the API to [list datasets](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-datasets) and [list fields](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-fields) for that connection. Pass the report's `schema_id` to a bulk sync so Terraform creates the report first.
 
-For a dated report, set `time_granularity` to a value that identifies one time option in the dataset. Polytomic resolves the matching time field. This requires a deployment that supports custom report time field inference. If several options share a granularity, use the REST API to choose one; Terraform does not expose that choice.
+Set `dataset` unless the [dataset list](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-datasets) for your connection marks a dataset as the default. For a dated report, set `time_granularity` to a value that identifies one time field in the dataset. If several fields share a granularity, use the REST API to choose one; Terraform does not expose that choice.
+
+Dated reports and Google Cloud Monitoring reports require a deployment that supports custom report time field inference. Leave `time_granularity` unset for Google Cloud Monitoring; Polytomic infers the sync interval field, and you set the interval duration in the bulk sync's source settings.
 
 If you previously defined reports in a connection's `custom_reports` setting, [list the stored reports](https://apidocs.polytomic.com/api-reference/schemas/list-custom-reports) and import each migrated report by UUID. Match the stored definition in HCL and run `terraform plan` before removing the old argument. Import preserves the report's existing schema ID; creating a new report can give it a different ID and change the bulk sync's destination table.
 
@@ -58,7 +60,7 @@ resource "polytomic_bulk_sync" "daily_clicks" {
 
 ### Optional
 
-- `dataset` (String) Dataset ID. If omitted, the API chooses the connection's default on create and keeps the dataset on update. Changing it replaces the report.
+- `dataset` (String) Dataset ID. Required on create unless the connection advertises a default dataset. Omitting it on update keeps the current dataset. Changing it replaces the report.
 - `organization` (String) Organization ID. Required for partner or deployment key authentication.
 - `time_granularity` (String) Time breakdown, such as `day` or `hour`. Polytomic selects the corresponding time field. Omit for Google Cloud Monitoring's sync interval, or for running totals where supported.
 
@@ -71,6 +73,8 @@ resource "polytomic_bulk_sync" "daily_clicks" {
 ## Import
 
 Use `organization/connection_id/report_id`, where `report_id` is the stored report's UUID. Look it up in the list response as `id`, which is separate from `schema_id`.
+
+Terraform rejects imports when the API cannot infer the report's stored time field from its current settings. For example, if a Google Ads report stores `segments.date` without a granularity, update the existing report through the REST API to set `time_granularity` to `day`, then import it. This preserves the report UUID and schema ID.
 
 ```shell
 # Find the report's UUID (data[].id) with GET /api/connections/{connection_id}/custom-reports.
