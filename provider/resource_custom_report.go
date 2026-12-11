@@ -25,7 +25,6 @@ import (
 )
 
 var _ resource.ResourceWithImportState = &customReportResource{}
-var _ resource.ResourceWithModifyPlan = &customReportResource{}
 
 type customReportResource struct {
 	provider *providerclient.Provider
@@ -90,7 +89,7 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 				Validators:          []validator.List{listvalidator.SizeAtLeast(1), listvalidator.ValueStringsAre(trimmed)},
 			},
 			"time_field": schema.StringAttribute{
-				MarkdownDescription: "Field used to window the report. Polytomic infers it if the dataset offers exactly one time field for the requested granularity. Omit both time settings for running totals where supported.",
+				MarkdownDescription: "Field used to window the report. Polytomic infers it when the requested granularity identifies one time field. Omit both time settings for Google Cloud Monitoring's sync interval, or for running totals where supported.",
 				Optional:            true,
 				Computed:            true,
 				Validators:          []validator.String{trimmed},
@@ -116,20 +115,6 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 
 func (r *customReportResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	r.provider = providerclient.GetProvider(req.ProviderData, resp.Diagnostics)
-}
-
-func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if req.Plan.Raw.IsNull() {
-		return
-	}
-	var field, granularity types.String
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("time_field"), &field)...)
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("time_granularity"), &granularity)...)
-	if !resp.Diagnostics.HasError() && field.IsNull() && granularity.IsNull() {
-		// Both omitted means no time breakdown. Do not keep an old inferred
-		// or explicit field just because this attribute is also computed.
-		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("time_field"), types.StringNull())...)
-	}
 }
 
 func (r *customReportResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

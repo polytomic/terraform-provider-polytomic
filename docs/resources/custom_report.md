@@ -60,7 +60,7 @@ resource "polytomic_bulk_sync" "daily_clicks" {
 
 - `dataset` (String) Dataset ID. If omitted, the API chooses the connection's default on create and keeps the dataset on update. Changing it replaces the report.
 - `organization` (String) Organization ID. Required for partner or deployment key authentication.
-- `time_field` (String) Field used to window the report. Polytomic infers it if the dataset offers exactly one time field for the requested granularity. Omit both time settings for running totals where supported.
+- `time_field` (String) Field used to window the report. Polytomic infers it when the requested granularity identifies one time field. Omit both time settings for Google Cloud Monitoring's sync interval, or for running totals where supported.
 - `time_granularity` (String) Grain of the time field, such as `day` or `hour`, where supported.
 
 ### Read-Only

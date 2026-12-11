@@ -55,7 +55,10 @@ func TestCustomReportLifecycle(t *testing.T) {
 				report["time_field"] = "segments.date"
 				report["dataset"], report["id"], report["schema_id"] = "campaign", id, schemaID
 			} else {
-				assert.Equal(t, "account", report["dataset"])
+				assert.Equal(t, "monitoring", report["dataset"])
+				assert.NotContains(t, report, "time_granularity")
+				assert.NotContains(t, report, "time_field")
+				report["time_field"] = "interval_start"
 				report["id"], report["schema_id"] = newID, newKey
 			}
 			report["connection_id"] = conn
@@ -140,14 +143,16 @@ resource "polytomic_custom_report" "daily" {
 					resource.TestCheckNoResourceAttr(address, "time_field")),
 			},
 			{
-				Config: config("Renamed report", `["metrics.clicks", "campaign.name"]`, `dataset = "account"`),
+				Config: config("Monitoring report", `["p95"]`, `dataset = "monitoring"`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionDestroyBeforeCreate)},
 				},
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(address, "id", newID),
 					resource.TestCheckResourceAttr(address, "schema_id", newKey),
-					resource.TestCheckResourceAttr(address, "dataset", "account")),
+					resource.TestCheckResourceAttr(address, "dataset", "monitoring"),
+					resource.TestCheckResourceAttr(address, "time_field", "interval_start"),
+					resource.TestCheckNoResourceAttr(address, "time_granularity")),
 			},
 		},
 	})
