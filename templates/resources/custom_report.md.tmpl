@@ -9,7 +9,7 @@ description: |-
 
 Manage a stored custom report on a connection that supports custom reports. Use the API to [list datasets](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-datasets) and [list fields](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-fields) for that connection. Pass the report's `schema_id` to a bulk sync so Terraform creates the report first.
 
-If your deployment does not yet infer the field, set `time_field` to the field in the dataset's matching time option, such as `segments.date` for Google Ads daily reports.
+For a dated report, start with `time_granularity` and leave `time_field` unset. If your deployment does not yet infer the field, set `time_field` to the field in the dataset's matching time option, such as `segments.date` for Google Ads daily reports.
 
 If you previously defined reports in a connection's `custom_reports` setting, [list the stored reports](https://apidocs.polytomic.com/api-reference/schemas/list-custom-reports) and import each migrated report by UUID. Match the stored definition in HCL and run `terraform plan` before removing the old argument. Import preserves the report's existing schema ID; creating a new report can give it a different ID and change the bulk sync's destination table.
 

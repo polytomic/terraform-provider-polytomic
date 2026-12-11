@@ -89,7 +89,7 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 				Validators:          []validator.List{listvalidator.SizeAtLeast(1), listvalidator.ValueStringsAre(trimmed)},
 			},
 			"time_field": schema.StringAttribute{
-				MarkdownDescription: "Field used to window the report. Polytomic infers it when the requested granularity identifies one time field. Omit both time settings for Google Cloud Monitoring's sync interval, or for running totals where supported.",
+				MarkdownDescription: "Advanced option. Usually omit this field and use `time_granularity` to select a time breakdown. Specify a field if multiple options share the requested granularity. Omit both time settings for Google Cloud Monitoring's sync interval, or for running totals where supported.",
 				Optional:            true,
 				Computed:            true,
 				Validators:          []validator.String{trimmed},
