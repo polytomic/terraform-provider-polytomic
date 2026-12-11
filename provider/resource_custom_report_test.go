@@ -50,8 +50,9 @@ func TestCustomReportLifecycle(t *testing.T) {
 			if createAttempts == 2 {
 				assert.NotContains(t, report, "dataset", "the server supplies the default")
 				assert.Equal(t, []any{"campaign.name", "metrics.clicks"}, report["fields"])
-				assert.Equal(t, "segments.date", report["time_field"])
+				assert.NotContains(t, report, "time_field", "the server resolves the field")
 				assert.Equal(t, "day", report["time_granularity"])
+				report["time_field"] = "segments.date"
 				report["dataset"], report["id"], report["schema_id"] = "campaign", id, schemaID
 			} else {
 				assert.Equal(t, "account", report["dataset"])
@@ -70,11 +71,15 @@ func TestCustomReportLifecycle(t *testing.T) {
 			}
 			assert.NotContains(t, input, "dataset", "updates retain the existing dataset")
 			assert.NotContains(t, input, "time_field")
-			assert.NotContains(t, input, "time_granularity")
 			assert.Equal(t, []any{"metrics.clicks", "campaign.name"}, input["fields"])
 			report["name"], report["fields"] = input["name"], input["fields"]
-			delete(report, "time_field")
-			delete(report, "time_granularity")
+			if grain, ok := input["time_granularity"]; ok {
+				assert.Equal(t, "month", grain)
+				report["time_field"], report["time_granularity"] = "segments.month", grain
+			} else {
+				delete(report, "time_field")
+				delete(report, "time_granularity")
+			}
 			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"data": report}))
 		case r.Method == http.MethodDelete && report != nil && r.URL.Path == reports+"/"+fmt.Sprint(report["id"]):
 			report = nil
@@ -112,23 +117,27 @@ resource "polytomic_custom_report" "daily" {
 		ProtoV6ProviderFactories: TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: config("Original report", `["campaign.name", "metrics.clicks"]`, `
-  time_field = "segments.date"
-  time_granularity = "day"`),
-				Check: checkState,
+				Config: config("Original report", `["campaign.name", "metrics.clicks"]`, `time_granularity = "day"`),
+				Check: resource.ComposeTestCheckFunc(checkState,
+					resource.TestCheckResourceAttr(address, "time_field", "segments.date")),
 			},
 			{
-				Config: updated,
+				Config: config("Renamed report", `["metrics.clicks", "campaign.name"]`, `time_granularity = "month"`),
 				Check: resource.ComposeTestCheckFunc(checkState,
 					resource.TestCheckResourceAttr(address, "name", "Renamed report"),
 					resource.TestCheckResourceAttr(address, "fields.0", "metrics.clicks"),
-					resource.TestCheckNoResourceAttr(address, "time_field")),
+					resource.TestCheckResourceAttr(address, "time_field", "segments.month")),
 			},
 			{
 				ResourceName:      address,
 				ImportState:       true,
 				ImportStateId:     org + "/" + conn + "/" + id,
 				ImportStateVerify: true,
+			},
+			{
+				Config: updated,
+				Check: resource.ComposeTestCheckFunc(checkState,
+					resource.TestCheckNoResourceAttr(address, "time_field")),
 			},
 			{
 				Config: config("Renamed report", `["metrics.clicks", "campaign.name"]`, `dataset = "account"`),

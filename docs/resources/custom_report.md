@@ -9,17 +9,19 @@ description: |-
 
 Manage a stored custom report on a connection that supports custom reports. Use the API to [list datasets](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-datasets) and [list fields](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-fields) for that connection. Pass the report's `schema_id` to a bulk sync so Terraform creates the report first.
 
+If your deployment does not yet infer the field, set `time_field` to the field in the dataset's matching time option, such as `segments.date` for Google Ads daily reports.
+
 If you previously defined reports in a connection's `custom_reports` setting, [list the stored reports](https://apidocs.polytomic.com/api-reference/schemas/list-custom-reports) and import each migrated report by UUID. Match the stored definition in HCL and run `terraform plan` before removing the old argument. Import preserves the report's existing schema ID; creating a new report can give it a different ID and change the bulk sync's destination table.
 
 ## Example Usage
 
 ```terraform
 resource "polytomic_custom_report" "daily_clicks" {
-  connection_id = "aab123aa-27f3-abc1-9999-abcde123a4aa"
-  name          = "Daily campaign clicks"
-  dataset       = "campaign"
-  fields        = ["campaign.name", "metrics.clicks"]
-  time_field    = "segments.date"
+  connection_id    = "aab123aa-27f3-abc1-9999-abcde123a4aa"
+  name             = "Daily campaign clicks"
+  dataset          = "campaign"
+  fields           = ["campaign.name", "metrics.clicks"]
+  time_granularity = "day"
 }
 
 resource "polytomic_bulk_sync" "daily_clicks" {
@@ -58,7 +60,7 @@ resource "polytomic_bulk_sync" "daily_clicks" {
 
 - `dataset` (String) Dataset ID. If omitted, the API chooses the connection's default on create and keeps the dataset on update. Changing it replaces the report.
 - `organization` (String) Organization ID. Required for partner or deployment key authentication.
-- `time_field` (String) Field used to window the report. Omit for running totals.
+- `time_field` (String) Field used to window the report. Polytomic infers it if the dataset offers exactly one time field for the requested granularity. Omit both time settings for running totals where supported.
 - `time_granularity` (String) Grain of the time field, such as `day` or `hour`, where supported.
 
 ### Read-Only

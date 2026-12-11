@@ -1,9 +1,9 @@
 resource "polytomic_custom_report" "daily_clicks" {
-  connection_id = "aab123aa-27f3-abc1-9999-abcde123a4aa"
-  name          = "Daily campaign clicks"
-  dataset       = "campaign"
-  fields        = ["campaign.name", "metrics.clicks"]
-  time_field    = "segments.date"
+  connection_id    = "aab123aa-27f3-abc1-9999-abcde123a4aa"
+  name             = "Daily campaign clicks"
+  dataset          = "campaign"
+  fields           = ["campaign.name", "metrics.clicks"]
+  time_granularity = "day"
 }
 
 resource "polytomic_bulk_sync" "daily_clicks" {
