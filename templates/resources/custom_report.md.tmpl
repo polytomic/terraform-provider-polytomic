@@ -1,0 +1,24 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Schemas"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+Manage a stored custom report on a connection that supports custom reports. Use the API to [list datasets](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-datasets) and [list fields](https://apidocs.polytomic.com/api-reference/schemas/list-custom-report-fields) for that connection. Pass the report's `schema_id` to a bulk sync so Terraform creates the report first.
+
+If you previously defined reports in a connection's `custom_reports` setting, [list the stored reports](https://apidocs.polytomic.com/api-reference/schemas/list-custom-reports) and import each migrated report by UUID. Match the stored definition in HCL and run `terraform plan` before removing the old argument. Import preserves the report's existing schema ID; creating a new report can give it a different ID and change the bulk sync's destination table.
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Use `organization/connection_id/report_id`, where `report_id` is the stored report's UUID. Look it up in the list response as `id`, which is separate from `schema_id`.
+
+{{ codefile "shell" .ImportFile }}

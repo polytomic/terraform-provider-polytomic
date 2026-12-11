@@ -1,0 +1,149 @@
+package provider
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/stretchr/testify/assert"
+)
+
+func TestCustomReportLifecycle(t *testing.T) {
+	const (
+		org      = "22c86135-fc64-4d26-8d32-c9c79079f070"
+		conn     = "aab123aa-27f3-abc1-9999-abcde123a4aa"
+		id       = "4b43170b-9677-4132-82b2-5aaf04fa0dba"
+		schemaID = "custom_report:campaign:original"
+		newID    = "423f9371-bd9f-4e3e-acef-4cd2366ce539"
+		newKey   = "custom_report_renamed_report"
+		address  = "polytomic_custom_report.daily"
+		connPath = "/api/connections/" + conn
+		reports  = connPath + "/custom-reports"
+	)
+	var mu sync.Mutex
+	var report map[string]any
+	var createAttempts int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && (r.URL.Path == connPath || r.URL.Path == "/api/me"):
+			fmt.Fprintf(w, `{"data":{"organization_id":%q}}`, org)
+		case r.Method == http.MethodPost && r.URL.Path == reports:
+			createAttempts++
+			if createAttempts == 1 {
+				w.WriteHeader(http.StatusConflict)
+				fmt.Fprint(w, `{"message":"this connection's schemas are still loading; try again shortly"}`)
+				return
+			}
+			assert.Nil(t, report, "must not create again during update or import")
+			if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&report)) {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if createAttempts == 2 {
+				assert.NotContains(t, report, "dataset", "the server supplies the default")
+				assert.Equal(t, []any{"campaign.name", "metrics.clicks"}, report["fields"])
+				assert.Equal(t, "segments.date", report["time_field"])
+				assert.Equal(t, "day", report["time_granularity"])
+				report["dataset"], report["id"], report["schema_id"] = "campaign", id, schemaID
+			} else {
+				assert.Equal(t, "account", report["dataset"])
+				report["id"], report["schema_id"] = newID, newKey
+			}
+			report["connection_id"] = conn
+			report["breakdowns"] = []string{"campaign.name"}
+			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"data": report}))
+		case r.Method == http.MethodGet && report != nil && r.URL.Path == reports+"/"+fmt.Sprint(report["id"]):
+			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"data": report}))
+		case r.Method == http.MethodPut && r.URL.Path == reports+"/"+id && report != nil:
+			var input map[string]any
+			if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&input)) {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			assert.NotContains(t, input, "dataset", "updates retain the existing dataset")
+			assert.NotContains(t, input, "time_field")
+			assert.NotContains(t, input, "time_granularity")
+			assert.Equal(t, []any{"metrics.clicks", "campaign.name"}, input["fields"])
+			report["name"], report["fields"] = input["name"], input["fields"]
+			delete(report, "time_field")
+			delete(report, "time_granularity")
+			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"data": report}))
+		case r.Method == http.MethodDelete && report != nil && r.URL.Path == reports+"/"+fmt.Sprint(report["id"]):
+			report = nil
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	config := func(name, fields, extra string) string {
+		return fmt.Sprintf(`
+provider "polytomic" {
+  deployment_url = %q
+  api_key = "test-key"
+}
+resource "polytomic_custom_report" "daily" {
+  connection_id = %q
+  name = %q
+  fields = %s
+  %s
+}
+`, srv.URL, conn, name, fields, extra)
+	}
+	updated := config("Renamed report", `["metrics.clicks", "campaign.name"]`, "")
+	checkState := resource.ComposeTestCheckFunc(
+		resource.TestCheckResourceAttr(address, "id", id),
+		resource.TestCheckResourceAttr(address, "schema_id", schemaID),
+		resource.TestCheckResourceAttr(address, "dataset", "campaign"),
+		resource.TestCheckResourceAttr(address, "breakdowns.0", "campaign.name"),
+	)
+	resource.Test(t, resource.TestCase{
+		IsUnitTest:               true,
+		ProtoV6ProviderFactories: TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("Original report", `["campaign.name", "metrics.clicks"]`, `
+  time_field = "segments.date"
+  time_granularity = "day"`),
+				Check: checkState,
+			},
+			{
+				Config: updated,
+				Check: resource.ComposeTestCheckFunc(checkState,
+					resource.TestCheckResourceAttr(address, "name", "Renamed report"),
+					resource.TestCheckResourceAttr(address, "fields.0", "metrics.clicks"),
+					resource.TestCheckNoResourceAttr(address, "time_field")),
+			},
+			{
+				ResourceName:      address,
+				ImportState:       true,
+				ImportStateId:     org + "/" + conn + "/" + id,
+				ImportStateVerify: true,
+			},
+			{
+				Config: config("Renamed report", `["metrics.clicks", "campaign.name"]`, `dataset = "account"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionDestroyBeforeCreate)},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(address, "id", newID),
+					resource.TestCheckResourceAttr(address, "schema_id", newKey),
+					resource.TestCheckResourceAttr(address, "dataset", "account")),
+			},
+		},
+	})
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, 3, createAttempts, "initial create, one retry, and one replacement")
+	assert.Nil(t, report, "Terraform destroyed the stored report by UUID")
+}
