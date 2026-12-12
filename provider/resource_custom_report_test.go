@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 
@@ -138,13 +139,21 @@ resource "polytomic_custom_report" "daily" {
 			},
 			{
 				Config:      config("Original report", `["campaign", "clicks"]`, `organization = ""`),
-				ExpectError: regexp.MustCompile(`Attribute organization must not be empty`),
+				ExpectError: regexp.MustCompile(`Attribute organization must be a UUID`),
 			},
 			{
 				Config: config("Original report", `["campaign", "clicks"]`, `time_granularity = "day"`),
 				Check: resource.ComposeTestCheckFunc(checkState,
 					resource.TestCheckResourceAttr(address, "time_granularity", "day"),
 					resource.TestCheckNoResourceAttr(address, "time_field")),
+			},
+			{
+				Config:      config("Original report", `["campaign", "clicks"]`, `organization = "not-a-uuid"`),
+				ExpectError: regexp.MustCompile(`Attribute organization must be a UUID`),
+			},
+			{
+				Config:      strings.Replace(config("Original report", `["campaign", "clicks"]`, ""), conn, "not-a-uuid", 1),
+				ExpectError: regexp.MustCompile(`Attribute connection_id must be a UUID`),
 			},
 			{
 				Config: config("Renamed report", `["clicks", "campaign"]`, `time_granularity = "month"`),

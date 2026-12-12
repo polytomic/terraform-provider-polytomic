@@ -2,14 +2,18 @@ package importer
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"net/http"
 
 	"github.com/AlekSi/pointer"
 	"github.com/hashicorp/hcl/v2"
+	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/polytomic/polytomic-go/v25"
 	ptclient "github.com/polytomic/polytomic-go/v25/client"
+	ptcore "github.com/polytomic/polytomic-go/v25/core"
 	"github.com/polytomic/terraform-provider-polytomic/provider"
 	"github.com/rs/zerolog/log"
 	"github.com/zclconf/go-cty/cty"
@@ -42,7 +46,8 @@ func (r *CustomReports) Init(ctx context.Context) error {
 		connectionID := pointer.GetString(conn.ID)
 		result, err := r.c.Schemas.ListCustomReports(ctx, connectionID)
 		if err != nil {
-			if isUnsupportedSource(err) {
+			var apiErr *ptcore.APIError
+			if isUnsupportedSource(err) || (errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusForbidden) {
 				log.Debug().Str("connection_id", connectionID).AnErr("error", err).Msg("skipping custom report discovery")
 				continue
 			}
@@ -66,7 +71,8 @@ func (r *CustomReports) Init(ctx context.Context) error {
 					continue
 				}
 			}
-			name := uniqueName(r.reports, pointer.GetString(conn.Name), pointer.GetString(report.Name))
+			// Report names can repeat or change; the UUID keeps the address stable.
+			name := "report_" + pointer.GetString(report.ID)
 			r.reports[name] = report
 			r.schemaRefs[[2]string{connectionID, pointer.GetString(report.SchemaID)}] = hcl.Traversal{
 				hcl.TraverseRoot{Name: customReportResource}, hcl.TraverseAttr{Name: name}, hcl.TraverseAttr{Name: "schema_id"},
@@ -82,7 +88,16 @@ func (r *CustomReports) GenerateTerraformFiles(_ context.Context, writer io.Writ
 		report := r.reports[name]
 		body := f.Body().AppendNewBlock("resource", []string{customReportResource, name}).Body()
 		setOrganizationLocal(body)
-		body.SetAttributeValue("connection_id", cty.StringVal(pointer.GetString(report.ConnectionID)))
+		connectionID := pointer.GetString(report.ConnectionID)
+		if ref, ok := refs[connectionID]; ok {
+			traversal, diags := hclsyntax.ParseTraversalAbs([]byte(ref), "connection reference", hcl.InitialPos)
+			if diags.HasErrors() {
+				return diags
+			}
+			body.SetAttributeTraversal("connection_id", traversal)
+		} else {
+			body.SetAttributeValue("connection_id", cty.StringVal(connectionID))
+		}
 		body.SetAttributeValue("name", cty.StringVal(pointer.GetString(report.Name)))
 		body.SetAttributeValue("dataset", cty.StringVal(pointer.GetString(report.Dataset)))
 		body.SetAttributeValue("fields", typeConverter(report.Fields))
@@ -91,7 +106,7 @@ func (r *CustomReports) GenerateTerraformFiles(_ context.Context, writer io.Writ
 		}
 		f.Body().AppendNewline()
 	}
-	_, err := writer.Write(ReplaceRefs(f.Bytes(), refs))
+	_, err := writer.Write(f.Bytes())
 	return err
 }
 

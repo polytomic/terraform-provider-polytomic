@@ -64,12 +64,13 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 				MarkdownDescription: "Organization ID. Required for partner or deployment key authentication.",
 				Optional:            true,
 				Computed:            true,
-				Validators:          []validator.String{trimmed},
+				Validators:          []validator.String{customReportIDValidator{allowDefault: true}},
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"connection_id": schema.StringAttribute{
 				MarkdownDescription: "ID of the connection that owns the report. Changing it replaces the report.",
 				Required:            true,
+				Validators:          []validator.String{customReportIDValidator{}},
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"name": schema.StringAttribute{
@@ -111,6 +112,29 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 
 func (r *customReportResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	r.provider = providerclient.GetProvider(req.ProviderData, resp.Diagnostics)
+}
+
+type customReportIDValidator struct{ allowDefault bool }
+
+func (v customReportIDValidator) Description(context.Context) string {
+	if v.allowDefault {
+		return `must be a UUID or "default"`
+	}
+	return "must be a UUID"
+}
+
+func (v customReportIDValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v customReportIDValidator) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	value := req.ConfigValue.ValueString()
+	if (!v.allowDefault || value != providerclient.DefaultOrganization) && uuid.Validate(value) != nil {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid custom report ID", "Attribute "+req.Path.String()+" "+v.Description(ctx)+".")
+	}
 }
 
 func (r *customReportResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
