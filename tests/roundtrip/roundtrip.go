@@ -175,7 +175,7 @@ func runImporter(ctx context.Context, outputDir string, includePermissions, incl
 
 	// Initialize and run importer directly
 	// Note: importer.Init uses log.Fatal on errors, so if we get here it succeeded
-	importer.Init(ctx, client, "", outputDir, true, includePermissions, includeSchemaOverrides)
+	importer.Init(ctx, client, "", outputDir, true, includePermissions, includeSchemaOverrides, false)
 
 	return nil
 }

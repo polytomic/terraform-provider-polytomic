@@ -37,6 +37,17 @@ the provider binary in the `$GOPATH/bin` directory.
 
 To generate or update documentation, run `go generate`.
 
+### Importer coverage
+
+When adding a resource or extending its configuration, consider how the
+[importer](./importer/README.md) should export existing configurations and
+generate import commands for new resources. Aim for an empty Terraform plan
+after import when the remote configuration has not changed.
+
+During code review, check that the importer covers the new behavior where
+applicable. If importer support is out of scope or cannot preserve the remote
+configuration, explain the gap in the pull request.
+
 ### Code Generation
 
 Connection resources and data sources are generated from Polytomic API schemas.

@@ -24,6 +24,7 @@ var runCmd = &cobra.Command{
 		replace := viper.GetBool("replace")
 		includePermissions := viper.GetBool("include-permissions")
 		includeSchemaOverrides := viper.GetBool("include-schema-overrides")
+		includeCustomReports := viper.GetBool("include-custom-reports")
 
 		if apiKey == "" && partnerKey == "" && deploymentKey == "" {
 			log.Fatal().Msg("either --api-key, --partner-key, or --deployment-key must be provided")
@@ -47,6 +48,6 @@ var runCmd = &cobra.Command{
 		if err != nil {
 			log.Fatal().Err(err).Msg("failed to create client provider")
 		}
-		importer.Init(ctx, clientProvider, organizations, path, replace, includePermissions, includeSchemaOverrides)
+		importer.Init(ctx, clientProvider, organizations, path, replace, includePermissions, includeSchemaOverrides, includeCustomReports)
 	},
 }
