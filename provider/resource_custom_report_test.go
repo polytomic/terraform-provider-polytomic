@@ -31,7 +31,7 @@ func TestCustomReportLifecycle(t *testing.T) {
 	)
 	var mu sync.Mutex
 	var report map[string]any
-	var createAttempts int
+	var createAttempts, updates int
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -81,6 +81,7 @@ func TestCustomReportLifecycle(t *testing.T) {
 		case r.Method == http.MethodGet && report != nil && r.URL.Path == reports+"/"+fmt.Sprint(report["id"]):
 			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"data": report}))
 		case r.Method == http.MethodPut && r.URL.Path == reports+"/"+id && report != nil:
+			updates++
 			var input map[string]any
 			if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&input)) {
 				w.WriteHeader(http.StatusBadRequest)
@@ -123,6 +124,9 @@ resource "polytomic_custom_report" "daily" {
 `, srv.URL, conn, name, fields, extra)
 	}
 	updated := config("Renamed report", `["clicks", "campaign"]`, "")
+	organizationConfig := func(organization string) string {
+		return config("Renamed report", `["clicks", "campaign"]`, fmt.Sprintf("time_granularity = \"month\"\n  organization = %q", organization))
+	}
 	checkState := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttr(address, "id", id),
 		resource.TestCheckResourceAttr(address, "schema_id", schemaID),
@@ -169,6 +173,28 @@ resource "polytomic_custom_report" "daily" {
 				ImportStateVerify: true,
 			},
 			{
+				Config: organizationConfig("default"),
+				Check:  checkState,
+			},
+			{
+				Config: organizationConfig(org),
+				Check:  checkState,
+			},
+			{
+				ResourceName:      address,
+				ImportState:       true,
+				ImportStateId:     "default/" + conn + "/" + id,
+				ImportStateVerify: true,
+			},
+			{
+				Config:             organizationConfig("b13661d9-6d50-49c9-989a-4da7e75a6e92"),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionDestroyBeforeCreate)},
+				},
+			},
+			{
 				ResourceName:  address,
 				ImportState:   true,
 				ImportStateId: org + "/" + conn + "/" + legacyID,
@@ -208,5 +234,6 @@ resource "polytomic_custom_report" "daily" {
 	mu.Lock()
 	defer mu.Unlock()
 	assert.Equal(t, 3, createAttempts, "initial create, one retry, and one replacement")
+	assert.Equal(t, 2, updates, "only report changes write to the API")
 	assert.Nil(t, report, "Terraform destroyed the stored report by UUID")
 }

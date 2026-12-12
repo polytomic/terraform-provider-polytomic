@@ -27,6 +27,7 @@ import (
 )
 
 var _ resource.ResourceWithImportState = &customReportResource{}
+var _ resource.ResourceWithModifyPlan = &customReportResource{}
 
 type customReportResource struct {
 	provider *providerclient.Provider
@@ -65,7 +66,7 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 				Optional:            true,
 				Computed:            true,
 				Validators:          []validator.String{customReportIDValidator{allowDefault: true}},
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"connection_id": schema.StringAttribute{
 				MarkdownDescription: "ID of the connection that owns the report. Changing it replaces the report.",
@@ -112,6 +113,58 @@ func (r *customReportResource) Schema(_ context.Context, _ resource.SchemaReques
 
 func (r *customReportResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	r.provider = providerclient.GetProvider(req.ProviderData, resp.Diagnostics)
+}
+
+func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	organization := path.Root("organization")
+	var state, plan types.String
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, organization, &state)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, organization, &plan)...)
+	if resp.Diagnostics.HasError() || state.Equal(plan) {
+		return
+	}
+	if plan.IsUnknown() {
+		resp.RequiresReplace = append(resp.RequiresReplace, organization)
+		return
+	}
+	before, after := state.ValueString(), plan.ValueString()
+	if before == providerclient.DefaultOrganization || after == providerclient.DefaultOrganization {
+		id, err := r.defaultOrganizationID(ctx)
+		if err != nil {
+			resp.Diagnostics.AddAttributeError(organization, "Error resolving default organization", err.Error())
+			return
+		}
+		if before == providerclient.DefaultOrganization {
+			before = id.String()
+		}
+		if after == providerclient.DefaultOrganization {
+			after = id.String()
+		}
+	}
+	beforeID, beforeErr := uuid.Parse(before)
+	afterID, afterErr := uuid.Parse(after)
+	if beforeErr != nil || afterErr != nil || beforeID != afterID {
+		resp.RequiresReplace = append(resp.RequiresReplace, organization)
+	}
+}
+
+func (r *customReportResource) defaultOrganizationID(ctx context.Context) (uuid.UUID, error) {
+	client, err := r.provider.Client(ctx, providerclient.DefaultOrganization)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	identity, err := client.Identity.Get(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	id, err := uuid.Parse(pointer.GetString(identity.GetData().GetOrganizationID()))
+	if err != nil || id == uuid.Nil {
+		return uuid.Nil, errors.New("caller identity did not return a valid organization UUID")
+	}
+	return id, nil
 }
 
 type customReportIDValidator struct{ allowDefault bool }
@@ -214,8 +267,19 @@ func (r *customReportResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *customReportResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data customReportModel
+	var data, before customReportModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &before)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if !data.Organization.Equal(before.Organization) && data.Name.Equal(before.Name) && data.Fields.Equal(before.Fields) && data.TimeGranularity.Equal(before.TimeGranularity) {
+		// Planning allows an in-place organization change only when both values
+		// resolve to the same scope. There is no report change to send to the API.
+		before.Organization = data.Organization
+		resp.Diagnostics.Append(resp.State.Set(ctx, &before)...)
+		return
+	}
 	var fields []string
 	resp.Diagnostics.Append(data.Fields.ElementsAs(ctx, &fields, false)...)
 	if resp.Diagnostics.HasError() {
@@ -290,7 +354,16 @@ func (r *customReportResource) ImportState(ctx context.Context, req resource.Imp
 			return
 		}
 	}
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("organization"), parts[0])...)
+	org := parts[0]
+	if org == providerclient.DefaultOrganization {
+		id, err := r.defaultOrganizationID(ctx)
+		if err != nil {
+			resp.Diagnostics.AddError("Error resolving default organization", err.Error())
+			return
+		}
+		org = id.String()
+	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("organization"), org)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("connection_id"), parts[1])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[2])...)
 }
