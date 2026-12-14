@@ -121,14 +121,7 @@ func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.Modi
 	}
 	organization := path.Root("organization")
 	if req.State.Raw.IsNull() {
-		// Terraform replans the create half of a replacement without prior state.
-		var config types.String
-		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, organization, &config)...)
-		if !resp.Diagnostics.HasError() && !config.IsUnknown() && (config.IsNull() || config.ValueString() == providerclient.DefaultOrganization) {
-			if _, err := r.provider.Client(ctx, config.ValueString()); err != nil {
-				resp.Diagnostics.AddAttributeError(organization, "Cannot access target organization", err.Error())
-			}
-		}
+		r.checkCreatePlan(ctx, req, resp)
 		return
 	}
 	var state, plan types.String
@@ -196,6 +189,42 @@ func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.Modi
 	if organizationChanged {
 		resp.RequiresReplace = append(resp.RequiresReplace, organization)
 	}
+}
+
+func (r *customReportResource) checkCreatePlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	// The create half of a replacement cannot use the old organization or dataset from state.
+	organization, dataset := path.Root("organization"), path.Root("dataset")
+	var org, configuredDataset, connection types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, organization, &org)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, dataset, &configuredDataset)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("connection_id"), &connection)...)
+	if resp.Diagnostics.HasError() || org.IsUnknown() {
+		return
+	}
+	checkDefault := configuredDataset.IsNull() && !connection.IsUnknown()
+	if !checkDefault && !org.IsNull() && org.ValueString() != providerclient.DefaultOrganization {
+		return
+	}
+	client, err := r.provider.Client(ctx, org.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(organization, "Cannot access target organization", err.Error())
+		return
+	}
+	if !checkDefault {
+		return
+	}
+	datasets, err := client.Schemas.ListCustomReportDatasets(ctx, connection.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(dataset, "Cannot check the target connection's default dataset", err.Error())
+		return
+	}
+	for _, candidate := range datasets.GetData() {
+		if pointer.Get(candidate.GetDefault()) {
+			return
+		}
+	}
+	resp.Diagnostics.AddAttributeError(dataset, "Target connection has no default dataset",
+		"Set dataset explicitly before creating or replacing the custom report on this connection.")
 }
 
 func (r *customReportResource) defaultOrganizationID(ctx context.Context) (uuid.UUID, error) {

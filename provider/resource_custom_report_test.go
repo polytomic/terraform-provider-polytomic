@@ -52,6 +52,8 @@ func TestCustomReportLifecycle(t *testing.T) {
 			fmt.Fprintf(w, `{"data":{"organization_id":%q,"parent_connection_id":%q}}`, user, conn)
 		case r.Method == http.MethodGet && (r.URL.Path == connPath || r.URL.Path == "/api/me"):
 			fmt.Fprintf(w, `{"data":{"organization_id":%q}}`, org)
+		case r.Method == http.MethodGet && r.URL.Path == "/api/connections/"+other+"/custom-reports/datasets":
+			fmt.Fprint(w, `{"data":[{"id":"ad_performance","default":false}]}`)
 		case r.Method == http.MethodGet && r.URL.Path == reports+"/datasets":
 			fmt.Fprint(w, `{"data":[
 				{"id":"ad_performance","default":true,"time_options":[{"field":"date","granularity":"day"},{"field":"date","granularity":"month"},{}]},
@@ -235,7 +237,11 @@ resource "polytomic_custom_report" "daily" {
 				ExpectError: regexp.MustCompile(`Target connection must be known at plan time`),
 			},
 			{
-				Config:             strings.Replace(partnerConfig, conn, other, 1),
+				Config:      strings.Replace(partnerConfig, conn, other, 1),
+				ExpectError: regexp.MustCompile(`Target connection has no default dataset`),
+			},
+			{
+				Config:             strings.Replace(strings.Replace(partnerConfig, conn, other, 1), `time_granularity = "month"`, "dataset = \"ad_performance\"\n  time_granularity = \"month\"", 1),
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
