@@ -127,7 +127,8 @@ func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.Modi
 		return
 	}
 	if plan.IsUnknown() {
-		resp.RequiresReplace = append(resp.RequiresReplace, organization)
+		resp.Diagnostics.AddAttributeError(organization, "Custom report organization must be known at plan time",
+			"Terraform cannot tell whether the existing report needs replacement. Set organization to a UUID or an expression that resolves during planning.")
 		return
 	}
 	before, after := state.ValueString(), plan.ValueString()
@@ -146,9 +147,38 @@ func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.Modi
 	}
 	beforeID, beforeErr := uuid.Parse(before)
 	afterID, afterErr := uuid.Parse(after)
-	if beforeErr != nil || afterErr != nil || beforeID != afterID {
-		resp.RequiresReplace = append(resp.RequiresReplace, organization)
+	if beforeErr == nil && afterErr == nil && beforeID == afterID {
+		return
 	}
+
+	// Verify the target before allowing Terraform to delete the existing report.
+	connection := path.Root("connection_id")
+	var target types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, connection, &target)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if target.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(connection, "Target connection must be known at plan time",
+			"Resolve connection_id before changing the organization of an existing custom report.")
+		return
+	}
+	client, err := r.provider.Client(ctx, plan.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(organization, "Cannot access target organization", err.Error())
+		return
+	}
+	conn, err := client.Connections.Get(ctx, target.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(connection, "Cannot verify target connection", err.Error())
+		return
+	}
+	if pointer.GetString(conn.GetData().GetOrganizationID()) != afterID.String() {
+		resp.Diagnostics.AddAttributeError(connection, "Target organization does not own the connection",
+			"Use a connection owned by the target organization. Access through a shared connection does not allow creating a custom report there.")
+		return
+	}
+	resp.RequiresReplace = append(resp.RequiresReplace, organization)
 }
 
 func (r *customReportResource) defaultOrganizationID(ctx context.Context) (uuid.UUID, error) {

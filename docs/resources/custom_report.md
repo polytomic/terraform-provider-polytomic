@@ -15,6 +15,10 @@ Dated reports and Google Cloud Monitoring reports require a deployment that supp
 
 If you previously defined reports in a connection's `custom_reports` setting, [list the stored reports](https://apidocs.polytomic.com/api-reference/schemas/list-custom-reports) and import each migrated report by UUID. Match the stored definition in HCL and run `terraform plan` before removing the old argument. Import preserves the report's existing schema ID; creating a new report can give it a different ID and change the bulk sync's destination table.
 
+Partner and deployment keys require the explicit `organization` UUID. `default` means the organization of a standard API key only. If an existing report uses `organization = "default"`, set `organization` to the matching UUID and apply with the standard API key before switching credentials. This keeps the report UUID and schema ID.
+
+For an existing report, the organization must resolve during planning. Changing it to a different organization replaces the report and requires a connection owned by the target organization. A shared connection does not qualify.
+
 ## Example Usage
 
 ```terraform

@@ -18,8 +18,10 @@ import (
 func TestCustomReportLifecycle(t *testing.T) {
 	const (
 		org      = "22c86135-fc64-4d26-8d32-c9c79079f070"
+		otherOrg = "b13661d9-6d50-49c9-989a-4da7e75a6e92"
 		conn     = "aab123aa-27f3-abc1-9999-abcde123a4aa"
 		shared   = "aab123aa-27f3-abc1-9999-abcde123a4bb"
+		other    = "aab123aa-27f3-abc1-9999-abcde123a4cc"
 		id       = "4b43170b-9677-4132-82b2-5aaf04fa0dba"
 		legacyID = "eab123aa-27f3-abc1-9999-abcde123a4aa"
 		schemaID = "custom_report:campaign:original"
@@ -37,6 +39,11 @@ func TestCustomReportLifecycle(t *testing.T) {
 		defer mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/connections/"+other:
+			user, _, ok := r.BasicAuth()
+			assert.True(t, ok)
+			assert.Equal(t, otherOrg, user)
+			fmt.Fprintf(w, `{"data":{"organization_id":%q}}`, otherOrg)
 		case r.Method == http.MethodGet && (r.URL.Path == connPath || r.URL.Path == "/api/me"):
 			fmt.Fprintf(w, `{"data":{"organization_id":%q}}`, org)
 		case r.Method == http.MethodGet && r.URL.Path == reports+"/datasets":
@@ -127,6 +134,8 @@ resource "polytomic_custom_report" "daily" {
 	organizationConfig := func(organization string) string {
 		return config("Renamed report", `["clicks", "campaign"]`, fmt.Sprintf("time_granularity = \"month\"\n  organization = %q", organization))
 	}
+	partnerConfig := strings.Replace(organizationConfig(otherOrg), `api_key = "test-key"`, `partner_key = "test-key"`, 1)
+	deferred := fmt.Sprintf("\nresource \"terraform_data\" \"scope\" { input = %q }\n", org)
 	checkState := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttr(address, "id", id),
 		resource.TestCheckResourceAttr(address, "schema_id", schemaID),
@@ -187,7 +196,23 @@ resource "polytomic_custom_report" "daily" {
 				ImportStateVerify: true,
 			},
 			{
-				Config:             organizationConfig("b13661d9-6d50-49c9-989a-4da7e75a6e92"),
+				Config:      strings.Replace(organizationConfig(org), fmt.Sprintf("organization = %q", org), "organization = terraform_data.scope.output", 1) + deferred,
+				ExpectError: regexp.MustCompile(`Custom report organization must be known at plan time`),
+			},
+			{
+				Config:      organizationConfig(otherOrg),
+				ExpectError: regexp.MustCompile(`API key does not have access to organization`),
+			},
+			{
+				Config:      partnerConfig,
+				ExpectError: regexp.MustCompile(`Target organization does not own the connection`),
+			},
+			{
+				Config:      strings.Replace(partnerConfig, fmt.Sprintf("connection_id = %q", conn), "connection_id = terraform_data.scope.output", 1) + deferred,
+				ExpectError: regexp.MustCompile(`Target connection must be known at plan time`),
+			},
+			{
+				Config:             strings.Replace(partnerConfig, conn, other, 1),
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
