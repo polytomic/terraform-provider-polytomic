@@ -116,14 +116,25 @@ func (r *customReportResource) Configure(_ context.Context, req resource.Configu
 }
 
 func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+	if req.Plan.Raw.IsNull() || r.provider == nil {
 		return
 	}
 	organization := path.Root("organization")
+	if req.State.Raw.IsNull() {
+		// Terraform replans the create half of a replacement without prior state.
+		var config types.String
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, organization, &config)...)
+		if !resp.Diagnostics.HasError() && !config.IsUnknown() && (config.IsNull() || config.ValueString() == providerclient.DefaultOrganization) {
+			if _, err := r.provider.Client(ctx, config.ValueString()); err != nil {
+				resp.Diagnostics.AddAttributeError(organization, "Cannot access target organization", err.Error())
+			}
+		}
+		return
+	}
 	var state, plan types.String
 	resp.Diagnostics.Append(req.State.GetAttribute(ctx, organization, &state)...)
 	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, organization, &plan)...)
-	if resp.Diagnostics.HasError() || state.Equal(plan) {
+	if resp.Diagnostics.HasError() {
 		return
 	}
 	if plan.IsUnknown() {
@@ -132,7 +143,7 @@ func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.Modi
 		return
 	}
 	before, after := state.ValueString(), plan.ValueString()
-	if before == providerclient.DefaultOrganization || after == providerclient.DefaultOrganization {
+	if before != after && (before == providerclient.DefaultOrganization || after == providerclient.DefaultOrganization) {
 		id, err := r.defaultOrganizationID(ctx)
 		if err != nil {
 			resp.Diagnostics.AddAttributeError(organization, "Error resolving default organization", err.Error())
@@ -147,20 +158,19 @@ func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.Modi
 	}
 	beforeID, beforeErr := uuid.Parse(before)
 	afterID, afterErr := uuid.Parse(after)
-	if beforeErr == nil && afterErr == nil && beforeID == afterID {
-		return
-	}
+	organizationChanged := before != after && (beforeErr != nil || afterErr != nil || beforeID != afterID)
 
 	// Verify the target before allowing Terraform to delete the existing report.
 	connection := path.Root("connection_id")
-	var target types.String
+	var current, target types.String
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, connection, &current)...)
 	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, connection, &target)...)
-	if resp.Diagnostics.HasError() {
+	if resp.Diagnostics.HasError() || (!organizationChanged && current.Equal(target)) {
 		return
 	}
 	if target.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(connection, "Target connection must be known at plan time",
-			"Resolve connection_id before changing the organization of an existing custom report.")
+			"Resolve connection_id before moving an existing custom report.")
 		return
 	}
 	client, err := r.provider.Client(ctx, plan.ValueString())
@@ -173,12 +183,19 @@ func (r *customReportResource) ModifyPlan(ctx context.Context, req resource.Modi
 		resp.Diagnostics.AddAttributeError(connection, "Cannot verify target connection", err.Error())
 		return
 	}
-	if pointer.GetString(conn.GetData().GetOrganizationID()) != afterID.String() {
+	if pointer.GetString(conn.GetData().GetParentConnectionID()) != "" {
+		resp.Diagnostics.AddAttributeError(connection, "Cannot move custom report to a shared connection",
+			"Use the owning connection. Polytomic does not allow creating custom reports on shared connections.")
+		return
+	}
+	if organizationChanged && pointer.GetString(conn.GetData().GetOrganizationID()) != afterID.String() {
 		resp.Diagnostics.AddAttributeError(connection, "Target organization does not own the connection",
 			"Use a connection owned by the target organization. Access through a shared connection does not allow creating a custom report there.")
 		return
 	}
-	resp.RequiresReplace = append(resp.RequiresReplace, organization)
+	if organizationChanged {
+		resp.RequiresReplace = append(resp.RequiresReplace, organization)
+	}
 }
 
 func (r *customReportResource) defaultOrganizationID(ctx context.Context) (uuid.UUID, error) {

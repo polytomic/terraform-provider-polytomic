@@ -44,6 +44,12 @@ func TestCustomReportLifecycle(t *testing.T) {
 			assert.True(t, ok)
 			assert.Equal(t, otherOrg, user)
 			fmt.Fprintf(w, `{"data":{"organization_id":%q}}`, otherOrg)
+		case r.Method == http.MethodGet && r.URL.Path == "/api/connections/"+shared:
+			user, _, _ := r.BasicAuth()
+			if user == "" {
+				user = org
+			}
+			fmt.Fprintf(w, `{"data":{"organization_id":%q,"parent_connection_id":%q}}`, user, conn)
 		case r.Method == http.MethodGet && (r.URL.Path == connPath || r.URL.Path == "/api/me"):
 			fmt.Fprintf(w, `{"data":{"organization_id":%q}}`, org)
 		case r.Method == http.MethodGet && r.URL.Path == reports+"/datasets":
@@ -135,6 +141,7 @@ resource "polytomic_custom_report" "daily" {
 		return config("Renamed report", `["clicks", "campaign"]`, fmt.Sprintf("time_granularity = \"month\"\n  organization = %q", organization))
 	}
 	partnerConfig := strings.Replace(organizationConfig(otherOrg), `api_key = "test-key"`, `partner_key = "test-key"`, 1)
+	partnerWithoutOrg := strings.Replace(config("Renamed report", `["clicks", "campaign"]`, `time_granularity = "month"`), `api_key = "test-key"`, `partner_key = "test-key"`, 1)
 	deferred := fmt.Sprintf("\nresource \"terraform_data\" \"scope\" { input = %q }\n", org)
 	checkState := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttr(address, "id", id),
@@ -206,6 +213,22 @@ resource "polytomic_custom_report" "daily" {
 			{
 				Config:      partnerConfig,
 				ExpectError: regexp.MustCompile(`Target organization does not own the connection`),
+			},
+			{
+				Config:      strings.Replace(partnerConfig, conn, shared, 1),
+				ExpectError: regexp.MustCompile(`Cannot move custom report to a shared connection`),
+			},
+			{
+				Config:      strings.Replace(organizationConfig(org), conn, shared, 1),
+				ExpectError: regexp.MustCompile(`Cannot move custom report to a shared connection`),
+			},
+			{
+				Config:   partnerWithoutOrg,
+				PlanOnly: true,
+			},
+			{
+				Config:      strings.Replace(partnerWithoutOrg, `time_granularity = "month"`, `dataset = "monitoring"`, 1),
+				ExpectError: regexp.MustCompile(`organization ID must be specified with partner or deployment key`),
 			},
 			{
 				Config:      strings.Replace(partnerConfig, fmt.Sprintf("connection_id = %q", conn), "connection_id = terraform_data.scope.output", 1) + deferred,
