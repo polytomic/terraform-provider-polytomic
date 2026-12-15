@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/AlekSi/pointer"
+	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/polytomic/polytomic-go/v25"
 	"github.com/polytomic/polytomic-go/v25/bulksync"
@@ -28,7 +29,8 @@ var (
 )
 
 type BulkSyncs struct {
-	c *ptclient.Client
+	c                *ptclient.Client
+	reportSchemaRefs map[[2]string]hcl.Traversal
 
 	Resources map[string]*polytomic.BulkSyncResponse
 }
@@ -202,7 +204,26 @@ func (b *BulkSyncs) GenerateTerraformFiles(ctx context.Context, writer io.Writer
 			resourceBlock.Body().SetAttributeValue("policies", typeConverter(bulkSync.Policies))
 		}
 
-		resourceBlock.Body().SetAttributeValue("schemas", typeConverter(schemas))
+		schemaValues := make([]hclwrite.Tokens, 0, len(schemas))
+		for _, schema := range schemas {
+			value := typeConverter(schema)
+			ref := b.reportSchemaRefs[[2]string{pointer.GetString(bulkSync.SourceConnectionID), pointer.GetString(schema["id"].(*string))}]
+			if ref == nil {
+				schemaValues = append(schemaValues, hclwrite.TokensForValue(value))
+				continue
+			}
+			attrs := value.AsValueMap()
+			items := make([]hclwrite.ObjectAttrTokens, 0, len(attrs))
+			for _, key := range sortedKeys(attrs) {
+				tokens := hclwrite.TokensForValue(attrs[key])
+				if key == "id" {
+					tokens = hclwrite.TokensForTraversal(ref)
+				}
+				items = append(items, hclwrite.ObjectAttrTokens{Name: hclwrite.TokensForIdentifier(key), Value: tokens})
+			}
+			schemaValues = append(schemaValues, hclwrite.TokensForObject(items))
+		}
+		resourceBlock.Body().SetAttributeRaw("schemas", hclwrite.TokensForTuple(schemaValues))
 
 		// Export only writable schedule settings, excluding IDs and audit metadata.
 		schedule := bulkSync.DefaultSchedule

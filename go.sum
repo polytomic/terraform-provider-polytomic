@@ -269,6 +269,8 @@ github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 h1:Jamvg5psRI
 github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/polytomic/polytomic-go/v25 v25.9.13 h1:gEl8+k8+vHHzsexf164y+cPUo2tnR5w0AZW+7ei8Fgg=
 github.com/polytomic/polytomic-go/v25 v25.9.13/go.mod h1:u/q9flCLhXbFC3rjktVyU73/l3uyd+hpTlbAY4bF9gA=
+github.com/polytomic/polytomic-go/v25 v25.10.2 h1:7X0l2ERZpzWsujOoXJr299bQ6gTkYyaJdv3j0SjSnRk=
+github.com/polytomic/polytomic-go/v25 v25.10.2/go.mod h1:u/q9flCLhXbFC3rjktVyU73/l3uyd+hpTlbAY4bF9gA=
 github.com/polytomic/terraform-plugin-framework v1.19.0 h1:uatpfvNZABwuFWQcr33BwHljvb1yakVAPY4u8UA1IcU=
 github.com/polytomic/terraform-plugin-framework v1.19.0/go.mod h1:YRXOBu0jvs7xp4AThBbX4mAzYaMJ1JgtFH//oGKxwLc=
 github.com/posener/complete v1.1.1/go.mod h1:em0nMJCgc9GFtwrmVmEMR/ZL6WyhyjMBndrE9hABlRI=

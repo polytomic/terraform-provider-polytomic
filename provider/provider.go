@@ -111,6 +111,7 @@ func (p *Provider) Resources(ctx context.Context) []func() resource.Resource {
 		func() resource.Resource { return &modelResource{} },
 		func() resource.Resource { return &bulkSyncResource{} },
 		func() resource.Resource { return &syncResource{} },
+		func() resource.Resource { return &customReportResource{} },
 		NewConnectionSchemaPrimaryKeysResource,
 		NewConnectionSchemaFieldResource,
 	}
