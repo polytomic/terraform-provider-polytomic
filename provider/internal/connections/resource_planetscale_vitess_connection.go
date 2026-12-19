@@ -126,9 +126,9 @@ var Planetscale_vitessSchema = schema.Schema{
 					MarkdownDescription: `Tablet type
 
     Tablets that queries and replication read from. Valid values: <code>primary</code> (Primary), <code>replica</code> (Replica), <code>rdonly</code> (Read-only (rdonly)). Default: <code>primary</code>.`,
-					Required:  false,
-					Optional:  true,
-					Computed:  true,
+					Required:  true,
+					Optional:  false,
+					Computed:  false,
 					Sensitive: false,
 					Validators: []validator.String{
 						stringvalidator.OneOf("primary", "replica", "rdonly"),

@@ -55,6 +55,9 @@ state before it will take effect on a destroy operation.
 
 - `client_id` (String, Sensitive) Client ID
 - `client_secret` (String, Sensitive) Client secret
+- `conversions_token` (String, Sensitive) Conversions API token
+
+    The organization’s long-lived Snapchat Conversions API token.
 - `oauth_refresh_token` (String, Sensitive)
 - `organizations` (Attributes Set) See [below for nested schema](#nestedatt--configuration--organizations).
 

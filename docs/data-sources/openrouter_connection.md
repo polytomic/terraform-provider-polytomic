@@ -34,4 +34,25 @@ data "polytomic_openrouter_connection" "openrouter" {
 <a id="nestedatt--configuration"></a>
 ### Nested Schema for `configuration`
 
+Read-Only:
+
+- `auto_add_workspaces` (Boolean) Automatically add new workspaces
+
+    Whether workspaces created later are added automatically.
+- `include_content` (Boolean) Include prompt and response content
+
+    Whether prompt and response content is included in the exported traces. Default: <code>false</code>.
+- `sampling_rate` (Number) Sampling rate
+
+    Sampling rate between 0.0001 and 1, where 1 is 100%. Default: <code>1</code>.
+- `workspaces` (Attributes Set) The OpenRouter workspaces to include. (see [below for nested schema](#nestedatt--configuration--workspaces))
+
+<a id="nestedatt--configuration--workspaces"></a>
+### Nested Schema for `configuration.workspaces`
+
+Read-Only:
+
+- `label` (String)
+- `value` (String)
+
 

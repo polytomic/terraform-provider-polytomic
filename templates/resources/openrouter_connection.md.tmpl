@@ -51,4 +51,26 @@ state before it will take effect on a destroy operation.
 
     The OpenRouter API key used to authenticate requests.
 
+#### Optional
+
+- `auto_add_workspaces` (Boolean) Automatically add new workspaces
+
+    Whether workspaces created later are added automatically.
+- `include_content` (Boolean) Include prompt and response content
+
+    Whether prompt and response content is included in the exported traces. Default: <code>false</code>.
+- `sampling_rate` (Number) Sampling rate
+
+    Sampling rate between 0.0001 and 1, where 1 is 100%. Default: <code>1</code>.
+- `workspaces` (Attributes Set) The OpenRouter workspaces to include. See [below for nested schema](#nestedatt--configuration--workspaces).
+
+
+<a id="nestedatt--configuration--workspaces"></a>
+### Nested Schema for `configuration.workspaces`
+
+#### Optional
+
+- `label` (String)
+- `value` (String)
+
 

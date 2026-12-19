@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"api_key":{"type":"string","title":"API key","description":"API key used to authenticate requests to Exa.","sensitive":true}},"type":"object","required":["api_key"]}
