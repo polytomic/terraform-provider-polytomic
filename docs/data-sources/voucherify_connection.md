@@ -38,6 +38,9 @@ Read-Only:
 
 - `application_id` (String) Application ID
 - `management_id` (String) Management API ID
+- `ratelimit_rpm` (Number) Maximum requests per minute
+
+    The maximum number of Voucherify API requests per minute Polytomic should make. When omitted, it is set to 70% of the project's limit, or 50 if that limit cannot be read.
 - `region` (String) Valid values: <code>na</code> (North America), <code>eu</code> (Europe), <code>asia</code> (Asia). Default: <code>na</code>.
 
 
