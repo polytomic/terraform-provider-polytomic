@@ -36,7 +36,7 @@ data "polytomic_awsathena_connection" "awsathena" {
 
 Read-Only:
 
-- `access_id` (String) AWS access ID
+- `access_id` (String) AWS access key ID
 - `auth_mode` (String) Authentication method
 
     How to authenticate with AWS. Defaults to Access Key and Secret Valid values: <code>access_key_and_secret</code> (Access Key and Secret), <code>iam_role</code> (IAM role). Default: <code>access_key_and_secret</code>.

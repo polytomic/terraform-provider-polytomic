@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"access_token":{"type":"string","title":"Access token","description":"Paylocity for Finance API access token without the Token prefix.","password":true,"sensitive":true}},"type":"object","required":["access_token"]}

@@ -36,7 +36,7 @@ data "polytomic_pardot_connection" "pardot" {
 
 Read-Only:
 
-- `account_type` (String) Account type Valid values: <code>Production</code>, <code>Sandbox</code>, <code>Demo</code>.
+- `account_type` (String) Account type Valid values: <code>Production</code>, <code>Sandbox</code>, <code>Demo</code>. Default: <code>Production</code>.
 - `business_unit_id` (String) Business unit ID
 - `daily_api_calls` (Number) Daily call limit
 - `enforce_api_limits` (Boolean) Enforce API limits

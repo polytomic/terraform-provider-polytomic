@@ -54,7 +54,7 @@ func (d *Polytomic_metadataConnectionDataSource) Schema(ctx context.Context, req
 					"auth_mode": schema.StringAttribute{
 						MarkdownDescription: `Authentication method
 
-    Type of API key to use for authentication Valid values: <code>personal_api_key</code> (Personal API Key), <code>partner_api_key</code> (Partner API Key). Default: <code>personal_api_key</code>.`,
+    Authentication method for the Polytomic Metadata connection. Valid values: <code>oauth</code> (OAuth), <code>personal_api_key</code> (Personal API Key), <code>partner_api_key</code> (Partner API Key).`,
 						Computed: true,
 					},
 					"connected_org": schema.StringAttribute{

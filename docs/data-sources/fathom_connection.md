@@ -34,4 +34,10 @@ data "polytomic_fathom_connection" "fathom" {
 <a id="nestedatt--configuration"></a>
 ### Nested Schema for `configuration`
 
+Read-Only:
+
+- `auth_method` (String) Authentication method
+
+    Authenticate with OAuth when configured, or supply a Fathom API key. Valid values: <code>api_key</code> (API key), <code>oauth</code> (OAuth).
+
 
