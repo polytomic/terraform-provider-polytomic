@@ -56,7 +56,7 @@ state before it will take effect on a destroy operation.
 
 - `auth_mode` (String) Authentication method
 
-    Type of API key to use for authentication Valid values: <code>personal_api_key</code> (Personal API Key), <code>partner_api_key</code> (Partner API Key). Default: <code>personal_api_key</code>.
+    Authentication method for the Polytomic Metadata connection. Valid values: <code>oauth</code> (OAuth), <code>personal_api_key</code> (Personal API Key), <code>partner_api_key</code> (Partner API Key).
 
 #### Optional
 

@@ -24,6 +24,9 @@ import (
 	"github.com/polytomic/polytomic-go/v25"
 	ptcore "github.com/polytomic/polytomic-go/v25/core"
 	"github.com/polytomic/terraform-provider-polytomic/internal/providerclient"
+
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces
@@ -44,13 +47,27 @@ var FathomSchema = schema.Schema{
 		"configuration": schema.SingleNestedAttribute{
 			Attributes: map[string]schema.Attribute{
 				"api_key": schema.StringAttribute{
-					MarkdownDescription: `API key`,
-					Required:            true,
-					Optional:            false,
-					Computed:            false,
-					Sensitive:           true,
+					MarkdownDescription: `API key
+
+    The Fathom API key, required for API key authentication.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: true,
 					PlanModifiers: []planmodifier.String{
 						stringplanmodifier.UseStateForUnknown(),
+					},
+				},
+				"auth_method": schema.StringAttribute{
+					MarkdownDescription: `Authentication method
+
+    Authenticate with OAuth when configured, or supply a Fathom API key. Valid values: <code>api_key</code> (API key), <code>oauth</code> (OAuth).`,
+					Required:  true,
+					Optional:  false,
+					Computed:  false,
+					Sensitive: false,
+					Validators: []validator.String{
+						stringvalidator.OneOf("api_key", "oauth"),
 					},
 				},
 			},
@@ -80,7 +97,8 @@ func (t *FathomConnectionResource) Schema(ctx context.Context, req resource.Sche
 }
 
 type FathomConf struct {
-	Api_key string `mapstructure:"api_key" tfsdk:"api_key"`
+	Api_key     string `mapstructure:"api_key" tfsdk:"api_key"`
+	Auth_method string `mapstructure:"auth_method" tfsdk:"auth_method"`
 }
 
 type FathomConnectionResource struct {
@@ -157,7 +175,8 @@ func (r *FathomConnectionResource) Create(ctx context.Context, req resource.Crea
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"api_key": types.StringType,
+		"api_key":     types.StringType,
+		"auth_method": types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -228,7 +247,8 @@ func (r *FathomConnectionResource) Read(ctx context.Context, req resource.ReadRe
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"api_key": types.StringType,
+		"api_key":     types.StringType,
+		"auth_method": types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -309,7 +329,8 @@ func (r *FathomConnectionResource) Update(ctx context.Context, req resource.Upda
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"api_key": types.StringType,
+		"api_key":     types.StringType,
+		"auth_method": types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)

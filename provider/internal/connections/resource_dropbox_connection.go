@@ -128,7 +128,7 @@ var DropboxSchema = schema.Schema{
 				"single_table_file_formats": schema.SetAttribute{
 					MarkdownDescription: `File formats
 
-    File formats that may be present across different tables Default: <code>[[csv]]</code>.`,
+    File formats that may be present across different tables Default: <code>[csv]</code>.`,
 					Required:  false,
 					Optional:  true,
 					Computed:  true,
