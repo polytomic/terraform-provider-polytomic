@@ -44,14 +44,27 @@ var SurvicateSchema = schema.Schema{
 		"configuration": schema.SingleNestedAttribute{
 			Attributes: map[string]schema.Attribute{
 				"api_key": schema.StringAttribute{
-					MarkdownDescription: `API key`,
-					Required:            true,
-					Optional:            false,
-					Computed:            false,
-					Sensitive:           true,
+					MarkdownDescription: `API key
+
+    The Survicate Data Export API key.`,
+					Required:  true,
+					Optional:  false,
+					Computed:  false,
+					Sensitive: true,
 					PlanModifiers: []planmodifier.String{
 						stringplanmodifier.UseStateForUnknown(),
 					},
+				},
+				"attribute_names": schema.SetAttribute{
+					MarkdownDescription: `Attribute names
+
+    Up to 100 distinct, nonempty attribute names to include in response and respondent attributes. An empty list requests no attributes.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: false,
+
+					ElementType: types.StringType,
 				},
 			},
 
@@ -80,7 +93,8 @@ func (t *SurvicateConnectionResource) Schema(ctx context.Context, req resource.S
 }
 
 type SurvicateConf struct {
-	Api_key string `mapstructure:"api_key" tfsdk:"api_key"`
+	Api_key         string   `mapstructure:"api_key" tfsdk:"api_key"`
+	Attribute_names []string `mapstructure:"attribute_names" tfsdk:"attribute_names"`
 }
 
 type SurvicateConnectionResource struct {
@@ -158,6 +172,9 @@ func (r *SurvicateConnectionResource) Create(ctx context.Context, req resource.C
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"api_key": types.StringType,
+		"attribute_names": types.SetType{
+			ElemType: types.StringType,
+		},
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -229,6 +246,9 @@ func (r *SurvicateConnectionResource) Read(ctx context.Context, req resource.Rea
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"api_key": types.StringType,
+		"attribute_names": types.SetType{
+			ElemType: types.StringType,
+		},
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -310,6 +330,9 @@ func (r *SurvicateConnectionResource) Update(ctx context.Context, req resource.U
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"api_key": types.StringType,
+		"attribute_names": types.SetType{
+			ElemType: types.StringType,
+		},
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)

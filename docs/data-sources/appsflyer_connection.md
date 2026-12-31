@@ -36,6 +36,17 @@ data "polytomic_appsflyer_connection" "appsflyer" {
 
 Read-Only:
 
-- `app_id` (String) App ID
+- `applications` (Attributes Set) The AppsFlyer applications to sync. Each value is an App ID. (see [below for nested schema](#nestedatt--configuration--applications))
+- `auto_add_applications` (Boolean) Automatically add new applications
+
+    Add applications that AppsFlyer starts returning for this API key to the applications synced. Disabled by default.
+
+<a id="nestedatt--configuration--applications"></a>
+### Nested Schema for `configuration.applications`
+
+Read-Only:
+
+- `label` (String)
+- `value` (String)
 
 

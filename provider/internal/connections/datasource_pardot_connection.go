@@ -52,7 +52,7 @@ func (d *PardotConnectionDataSource) Schema(ctx context.Context, req datasource.
 			"configuration": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
 					"account_type": schema.StringAttribute{
-						MarkdownDescription: `Account type Valid values: <code>Production</code>, <code>Sandbox</code>, <code>Demo</code>.`,
+						MarkdownDescription: `Account type Valid values: <code>Production</code>, <code>Sandbox</code>, <code>Demo</code>. Default: <code>Production</code>.`,
 						Computed:            true,
 					},
 					"business_unit_id": schema.StringAttribute{

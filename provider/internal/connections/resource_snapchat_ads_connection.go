@@ -70,6 +70,18 @@ var Snapchat_adsSchema = schema.Schema{
 					Computed:            true,
 					Sensitive:           false,
 				},
+				"conversions_token": schema.StringAttribute{
+					MarkdownDescription: `Conversions API token
+
+    The organization’s long-lived Snapchat Conversions API token.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: true,
+					PlanModifiers: []planmodifier.String{
+						stringplanmodifier.UseStateForUnknown(),
+					},
+				},
 				"oauth_refresh_token": schema.StringAttribute{
 					MarkdownDescription: ``,
 					Required:            false,
@@ -135,6 +147,7 @@ type Snapchat_adsConf struct {
 	Client_id           string `mapstructure:"client_id" tfsdk:"client_id"`
 	Client_secret       string `mapstructure:"client_secret" tfsdk:"client_secret"`
 	Connected_user      string `mapstructure:"connected_user" tfsdk:"connected_user"`
+	Conversions_token   string `mapstructure:"conversions_token" tfsdk:"conversions_token"`
 	Oauth_refresh_token string `mapstructure:"oauth_refresh_token" tfsdk:"oauth_refresh_token"`
 	Organizations       []struct {
 		Label string `mapstructure:"label" tfsdk:"label"`
@@ -219,6 +232,7 @@ func (r *Snapchat_adsConnectionResource) Create(ctx context.Context, req resourc
 		"client_id":           types.StringType,
 		"client_secret":       types.StringType,
 		"connected_user":      types.StringType,
+		"conversions_token":   types.StringType,
 		"oauth_refresh_token": types.StringType,
 		"organizations": types.SetType{
 			ElemType: types.ObjectType{
@@ -301,6 +315,7 @@ func (r *Snapchat_adsConnectionResource) Read(ctx context.Context, req resource.
 		"client_id":           types.StringType,
 		"client_secret":       types.StringType,
 		"connected_user":      types.StringType,
+		"conversions_token":   types.StringType,
 		"oauth_refresh_token": types.StringType,
 		"organizations": types.SetType{
 			ElemType: types.ObjectType{
@@ -393,6 +408,7 @@ func (r *Snapchat_adsConnectionResource) Update(ctx context.Context, req resourc
 		"client_id":           types.StringType,
 		"client_secret":       types.StringType,
 		"connected_user":      types.StringType,
+		"conversions_token":   types.StringType,
 		"oauth_refresh_token": types.StringType,
 		"organizations": types.SetType{
 			ElemType: types.ObjectType{

@@ -1,19 +1,25 @@
 ---
-page_title: "{{ .Name }} {{ .Type }} - {{ .ProviderName }}"
+page_title: "polytomic_vanta_connection Resource - terraform-provider-polytomic"
 subcategory: "Connections"
 description: |-
-{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+  Vanta Connection
 ---
 
-# {{ .Name }} ({{ .Type }})
+# polytomic_vanta_connection (Resource)
 
-{{ .Description | trimspace }}
+Vanta Connection
 
-For detailed configuration guidance, see the [Lob connection guide](https://apidocs.polytomic.com/guides/configuring-your-connections/connections/lob).
+For detailed configuration guidance, see the [Vanta connection guide](https://apidocs.polytomic.com/guides/configuring-your-connections/connections/vanta).
 
 ## Example Usage
 
-{{ tffile .ExampleFile }}
+```terraform
+resource "polytomic_vanta_connection" "vanta" {
+  name = "example"
+  configuration = {
+  }
+}
+```
 
 ## Schema
 
@@ -40,13 +46,21 @@ state before it will take effect on a destroy operation.
 
 ### Read-Only
 
-- `id` (String) Lob Connection identifier.
+- `id` (String) Vanta Connection identifier.
 
 <a id="nestedatt--configuration"></a>
 ### Nested Schema for `configuration`
 
 #### Required
 
-- `apikey` (String, Sensitive) API key
+- `client_id` (String) Client ID
+
+    The client ID of your Manage Vanta application.
+- `client_secret` (String, Sensitive) Client secret
+
+    The client secret of your Manage Vanta application.
+- `slug_id` (String) Trust Center slug ID
+
+    The slug ID of the Trust Center to sync.
 
 

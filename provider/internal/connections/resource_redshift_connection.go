@@ -196,9 +196,9 @@ var RedshiftSchema = schema.Schema{
 				},
 				"ssl_mode": schema.StringAttribute{
 					MarkdownDescription: `SSL mode Valid values: <code>require</code>, <code>verify-ca</code>, <code>verify-full</code>. Default: <code>verify-full</code>.`,
-					Required:            false,
-					Optional:            true,
-					Computed:            true,
+					Required:            true,
+					Optional:            false,
+					Computed:            false,
 					Sensitive:           false,
 					Validators: []validator.String{
 						stringvalidator.OneOf("require", "verify-ca", "verify-full"),

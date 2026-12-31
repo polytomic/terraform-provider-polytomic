@@ -68,7 +68,7 @@ state before it will take effect on a destroy operation.
 
 #### Optional
 
-- `access_id` (String) AWS access ID
+- `access_id` (String) AWS access key ID
 - `external_id` (String) External ID
 
     External ID for the IAM role

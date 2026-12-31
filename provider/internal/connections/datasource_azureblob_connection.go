@@ -96,7 +96,7 @@ func (d *AzureblobConnectionDataSource) Schema(ctx context.Context, req datasour
 					"single_table_file_formats": schema.SetAttribute{
 						MarkdownDescription: `File formats
 
-    File formats that may be present across different tables Default: <code>[[csv]]</code>.`,
+    File formats that may be present across different tables Default: <code>[csv]</code>.`,
 						Computed:    true,
 						ElementType: types.StringType,
 					},

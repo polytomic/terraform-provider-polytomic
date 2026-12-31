@@ -27,11 +27,11 @@ import (
 )
 
 // Ensure provider defined types fully satisfy framework interfaces
-var _ resource.Resource = &LobConnectionResource{}
-var _ resource.ResourceWithImportState = &LobConnectionResource{}
+var _ resource.Resource = &ExaConnectionResource{}
+var _ resource.ResourceWithImportState = &ExaConnectionResource{}
 
-var LobSchema = schema.Schema{
-	MarkdownDescription: ":meta:subcategory:Connections: Lob Connection",
+var ExaSchema = schema.Schema{
+	MarkdownDescription: ":meta:subcategory:Connections: Exa Connection",
 	Attributes: map[string]schema.Attribute{
 		"organization": schema.StringAttribute{
 			MarkdownDescription: "Organization ID",
@@ -43,12 +43,14 @@ var LobSchema = schema.Schema{
 		},
 		"configuration": schema.SingleNestedAttribute{
 			Attributes: map[string]schema.Attribute{
-				"apikey": schema.StringAttribute{
-					MarkdownDescription: `API key`,
-					Required:            true,
-					Optional:            false,
-					Computed:            false,
-					Sensitive:           true,
+				"api_key": schema.StringAttribute{
+					MarkdownDescription: `API key
+
+    API key used to authenticate requests to Exa.`,
+					Required:  true,
+					Optional:  false,
+					Computed:  false,
+					Sensitive: true,
 					PlanModifiers: []planmodifier.String{
 						stringplanmodifier.UseStateForUnknown(),
 					},
@@ -67,7 +69,7 @@ var LobSchema = schema.Schema{
 		},
 		"id": schema.StringAttribute{
 			Computed:            true,
-			MarkdownDescription: "Lob Connection identifier",
+			MarkdownDescription: "Exa Connection identifier",
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.UseStateForUnknown(),
 			},
@@ -75,29 +77,29 @@ var LobSchema = schema.Schema{
 	},
 }
 
-func (t *LobConnectionResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = LobSchema
+func (t *ExaConnectionResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = ExaSchema
 }
 
-type LobConf struct {
-	Apikey string `mapstructure:"apikey" tfsdk:"apikey"`
+type ExaConf struct {
+	Api_key string `mapstructure:"api_key" tfsdk:"api_key"`
 }
 
-type LobConnectionResource struct {
+type ExaConnectionResource struct {
 	provider *providerclient.Provider
 }
 
-func (r *LobConnectionResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+func (r *ExaConnectionResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	if provider := providerclient.GetProvider(req.ProviderData, resp.Diagnostics); provider != nil {
 		r.provider = provider
 	}
 }
 
-func (r *LobConnectionResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_lob_connection"
+func (r *ExaConnectionResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_exa_connection"
 }
 
-func (r *LobConnectionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+func (r *ExaConnectionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data connectionData
 
 	diags := req.Config.Get(ctx, &data)
@@ -112,17 +114,17 @@ func (r *LobConnectionResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.AddError("Error getting client", err.Error())
 		return
 	}
-	connConf, err := objectMapValue(ctx, data.Configuration, getOptionalFields(LobSchema))
+	connConf, err := objectMapValue(ctx, data.Configuration, getOptionalFields(ExaSchema))
 	if err != nil {
 		resp.Diagnostics.AddError("Error getting connection configuration", err.Error())
 		return
 	}
-	for k := range getComputedOnlyFields(LobSchema) {
+	for k := range getComputedOnlyFields(ExaSchema) {
 		delete(connConf, k)
 	}
 	created, err := client.Connections.Create(ctx, &polytomic.CreateConnectionRequestSchema{
 		Name:           data.Name.ValueString(),
-		Type:           "lob",
+		Type:           "exa",
 		OrganizationID: data.Organization.ValueStringPointer(),
 		Configuration:  connConf,
 		Validate:       pointer.ToBool(false),
@@ -135,7 +137,7 @@ func (r *LobConnectionResource) Create(ctx context.Context, req resource.CreateR
 	data.Name = types.StringPointerValue(created.Data.Name)
 	data.Organization = types.StringPointerValue(created.Data.OrganizationID)
 
-	configAttributes, ok := getConfigAttributes(LobSchema)
+	configAttributes, ok := getConfigAttributes(ExaSchema)
 	if !ok {
 		resp.Diagnostics.AddError("Error getting connection configuration attributes", "Could not get configuration attributes")
 		return
@@ -150,27 +152,27 @@ func (r *LobConnectionResource) Create(ctx context.Context, req resource.CreateR
 	// the API masks sensitive values in responses; restore them from the user's config
 	// so terraform doesn't see the masked values as drift
 	created.Data.Configuration = resetSensitiveValues(configAttributes, originalConfData, created.Data.Configuration)
-	conf := LobConf{}
+	conf := ExaConf{}
 	err = mapstructure.Decode(created.Data.Configuration, &conf)
 	if err != nil {
 		resp.Diagnostics.AddError(providerclient.ErrorSummary, fmt.Sprintf("Error decoding connection configuration: %s", err))
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"apikey": types.StringType,
+		"api_key": types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
 		return
 	}
 
-	tflog.Trace(ctx, "created a connection", map[string]interface{}{"type": "Lob", "id": created.Data.ID})
+	tflog.Trace(ctx, "created a connection", map[string]interface{}{"type": "Exa", "id": created.Data.ID})
 
 	diags = resp.State.Set(ctx, &data)
 	resp.Diagnostics.Append(diags...)
 }
 
-func (r *LobConnectionResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+func (r *ExaConnectionResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data connectionData
 
 	diags := req.State.Get(ctx, &data)
@@ -206,7 +208,7 @@ func (r *LobConnectionResource) Read(ctx context.Context, req resource.ReadReque
 	data.Name = types.StringPointerValue(connection.Data.Name)
 	data.Organization = types.StringPointerValue(connection.Data.OrganizationID)
 
-	configAttributes, ok := getConfigAttributes(LobSchema)
+	configAttributes, ok := getConfigAttributes(ExaSchema)
 	if !ok {
 		resp.Diagnostics.AddError("Error getting connection configuration attributes", "Could not get configuration attributes")
 		return
@@ -221,14 +223,14 @@ func (r *LobConnectionResource) Read(ctx context.Context, req resource.ReadReque
 	// reset sensitive values so terraform doesn't think we have changes
 	connection.Data.Configuration = resetSensitiveValues(configAttributes, originalConfData, connection.Data.Configuration)
 
-	conf := LobConf{}
+	conf := ExaConf{}
 	err = mapstructure.Decode(connection.Data.Configuration, &conf)
 	if err != nil {
 		resp.Diagnostics.AddError(providerclient.ErrorSummary, fmt.Sprintf("Error decoding connection configuration: %s", err))
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"apikey": types.StringType,
+		"api_key": types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -239,7 +241,7 @@ func (r *LobConnectionResource) Read(ctx context.Context, req resource.ReadReque
 	resp.Diagnostics.Append(diags...)
 }
 
-func (r *LobConnectionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+func (r *ExaConnectionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data connectionData
 
 	diags := req.Plan.Get(ctx, &data)
@@ -254,16 +256,16 @@ func (r *LobConnectionResource) Update(ctx context.Context, req resource.UpdateR
 		resp.Diagnostics.AddError("Error getting client", err.Error())
 		return
 	}
-	connConf, err := objectMapValue(ctx, data.Configuration, getOptionalFields(LobSchema))
+	connConf, err := objectMapValue(ctx, data.Configuration, getOptionalFields(ExaSchema))
 	if err != nil {
 		resp.Diagnostics.AddError("Error getting connection configuration", err.Error())
 		return
 	}
-	for k := range getComputedOnlyFields(LobSchema) {
+	for k := range getComputedOnlyFields(ExaSchema) {
 		delete(connConf, k)
 	}
 
-	configAttributes, ok := getConfigAttributes(LobSchema)
+	configAttributes, ok := getConfigAttributes(ExaSchema)
 	if !ok {
 		resp.Diagnostics.AddError("Error getting connection configuration attributes", "Could not get configuration attributes")
 		return
@@ -302,14 +304,14 @@ func (r *LobConnectionResource) Update(ctx context.Context, req resource.UpdateR
 	// the API masks sensitive values in responses; restore them from the plan's config
 	// so terraform doesn't see the masked values as drift
 	updated.Data.Configuration = resetSensitiveValues(configAttributes, planConfData, updated.Data.Configuration)
-	conf := LobConf{}
+	conf := ExaConf{}
 	err = mapstructure.Decode(updated.Data.Configuration, &conf)
 	if err != nil {
 		resp.Diagnostics.AddError(providerclient.ErrorSummary, fmt.Sprintf("Error decoding connection configuration: %s", err))
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"apikey": types.StringType,
+		"api_key": types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -319,7 +321,7 @@ func (r *LobConnectionResource) Update(ctx context.Context, req resource.UpdateR
 	resp.Diagnostics.Append(diags...)
 }
 
-func (r *LobConnectionResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+func (r *ExaConnectionResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data connectionData
 
 	diags := req.State.Get(ctx, &data)
@@ -382,6 +384,6 @@ func (r *LobConnectionResource) Delete(ctx context.Context, req resource.DeleteR
 	}
 }
 
-func (r *LobConnectionResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *ExaConnectionResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }

@@ -49,13 +49,13 @@ var Polytomic_metadataSchema = schema.Schema{
 				"auth_mode": schema.StringAttribute{
 					MarkdownDescription: `Authentication method
 
-    Type of API key to use for authentication Valid values: <code>personal_api_key</code> (Personal API Key), <code>partner_api_key</code> (Partner API Key). Default: <code>personal_api_key</code>.`,
+    Authentication method for the Polytomic Metadata connection. Valid values: <code>oauth</code> (OAuth), <code>personal_api_key</code> (Personal API Key), <code>partner_api_key</code> (Partner API Key).`,
 					Required:  true,
 					Optional:  false,
 					Computed:  false,
 					Sensitive: false,
 					Validators: []validator.String{
-						stringvalidator.OneOf("personal_api_key", "partner_api_key"),
+						stringvalidator.OneOf("oauth", "personal_api_key", "partner_api_key"),
 					},
 				},
 				"connected_org": schema.StringAttribute{

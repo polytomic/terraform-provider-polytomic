@@ -34,4 +34,13 @@ data "polytomic_stripe_connection" "stripe" {
 <a id="nestedatt--configuration"></a>
 ### Nested Schema for `configuration`
 
+Read-Only:
+
+- `enable_bulk_ingestion` (Boolean) Enable incremental updates for bulk syncs
+
+    Enable incremental updates for eligible Stripe objects in new and existing bulk syncs on this connection. Disabled by default. Default: <code>false</code>.
+- `use_v2_objects` (Boolean) Use v2 objects
+
+    Use Stripe API v2 instead of v1 for supported bulk source schemas, currently Accounts. Available fields and account coverage differ from v1, which may affect existing bulk syncs. Disabled by default. Default: <code>false</code>.
+
 

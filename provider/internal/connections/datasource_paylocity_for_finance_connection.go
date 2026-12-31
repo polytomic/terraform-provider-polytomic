@@ -13,26 +13,26 @@ import (
 )
 
 // Ensure provider defined types fully satisfy framework interfaces
-var _ datasource.DataSource = &LobConnectionDataSource{}
+var _ datasource.DataSource = &Paylocity_for_financeConnectionDataSource{}
 
 // ExampleDataSource defines the data source implementation.
-type LobConnectionDataSource struct {
+type Paylocity_for_financeConnectionDataSource struct {
 	provider *providerclient.Provider
 }
 
-func (d *LobConnectionDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+func (d *Paylocity_for_financeConnectionDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
 	if provider := providerclient.GetProvider(req.ProviderData, resp.Diagnostics); provider != nil {
 		d.provider = provider
 	}
 }
 
-func (d *LobConnectionDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_lob_connection"
+func (d *Paylocity_for_financeConnectionDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_paylocity_for_finance_connection"
 }
 
-func (d *LobConnectionDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+func (d *Paylocity_for_financeConnectionDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: ":meta:subcategory:Connections: Lob Connection",
+		MarkdownDescription: ":meta:subcategory:Connections: Paylocity for Finance Connection",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "",
@@ -54,10 +54,10 @@ func (d *LobConnectionDataSource) Schema(ctx context.Context, req datasource.Sch
 	}
 }
 
-type LobDataSourceConf struct {
+type Paylocity_for_financeDataSourceConf struct {
 }
 
-func (d *LobConnectionDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+func (d *Paylocity_for_financeConnectionDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var data connectionDataSourceData
 
 	// Read Terraform configuration data into the model

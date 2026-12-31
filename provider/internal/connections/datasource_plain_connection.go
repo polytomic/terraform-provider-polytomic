@@ -54,13 +54,13 @@ func (d *PlainConnectionDataSource) Schema(ctx context.Context, req datasource.S
 					"enforce_api_limits": schema.BoolAttribute{
 						MarkdownDescription: `Enforce API limits
 
-    If true, Polytomic will restrict itself to the per-minute cap of Plain API calls in minute_api_calls.`,
+    If true, Polytomic applies the per-minute operation limit in minute_api_calls.`,
 						Computed: true,
 					},
 					"minute_api_calls": schema.Int64Attribute{
 						MarkdownDescription: `Per-minute call limit
 
-    The maximum number of Plain API calls Polytomic may make per minute across all syncs using this connection. Connection setup and health checks are excluded.`,
+    The maximum number of Plain operations Polytomic may send per minute across all syncs using this connection. Each top-level GraphQL query or mutation field, including aliases, counts as one operation. Connection setup and health checks are excluded.`,
 						Computed: true,
 					},
 					"workspace_public_name": schema.StringAttribute{

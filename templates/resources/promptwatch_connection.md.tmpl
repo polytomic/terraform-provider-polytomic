@@ -1,26 +1,19 @@
 ---
-page_title: "polytomic_lob_connection Resource - terraform-provider-polytomic"
+page_title: "{{ .Name }} {{ .Type }} - {{ .ProviderName }}"
 subcategory: "Connections"
 description: |-
-  Lob Connection
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
 ---
 
-# polytomic_lob_connection (Resource)
+# {{ .Name }} ({{ .Type }})
 
-Lob Connection
+{{ .Description | trimspace }}
 
-For detailed configuration guidance, see the [Lob connection guide](https://apidocs.polytomic.com/guides/configuring-your-connections/connections/lob).
+For detailed configuration guidance, see the [Promptwatch connection guide](https://apidocs.polytomic.com/guides/configuring-your-connections/connections/promptwatch).
 
 ## Example Usage
 
-```terraform
-resource "polytomic_lob_connection" "lob" {
-  name = "example"
-  configuration = {
-    apikey = "test_0dc8dXXXXXXXXXXXXXXXXXXXXXX5b0cc"
-  }
-}
-```
+{{ tffile .ExampleFile }}
 
 ## Schema
 
@@ -47,13 +40,15 @@ state before it will take effect on a destroy operation.
 
 ### Read-Only
 
-- `id` (String) Lob Connection identifier.
+- `id` (String) Promptwatch Connection identifier.
 
 <a id="nestedatt--configuration"></a>
 ### Nested Schema for `configuration`
 
 #### Required
 
-- `apikey` (String, Sensitive) API key
+- `api_key` (String, Sensitive) API key
+
+    API key used to authenticate requests to Promptwatch.
 
 

@@ -34,4 +34,10 @@ data "polytomic_survicate_connection" "survicate" {
 <a id="nestedatt--configuration"></a>
 ### Nested Schema for `configuration`
 
+Read-Only:
+
+- `attribute_names` (Set of String) Attribute names
+
+    Up to 100 distinct, nonempty attribute names to include in response and respondent attributes. An empty list requests no attributes.
+
 

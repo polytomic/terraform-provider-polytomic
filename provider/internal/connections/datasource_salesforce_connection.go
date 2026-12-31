@@ -65,12 +65,6 @@ func (d *SalesforceConnectionDataSource) Schema(ctx context.Context, req datasou
 						MarkdownDescription: `The Salesforce instance's login domain, e.g. acmecorp.my.salesforce.com`,
 						Computed:            true,
 					},
-					"enable_multicurrency_lookup": schema.BoolAttribute{
-						MarkdownDescription: `Enable multicurrency source field support
-
-    If incremental mode for bulk-syncing from Salesforce formula fields is enabled, setting this to true extends support to accurate currency conversions.`,
-						Computed: true,
-					},
 					"enable_tooling": schema.BoolAttribute{
 						MarkdownDescription: `Enable support for Tooling API
 
@@ -101,14 +95,13 @@ func (d *SalesforceConnectionDataSource) Schema(ctx context.Context, req datasou
 }
 
 type SalesforceDataSourceConf struct {
-	Connect_mode                string `mapstructure:"connect_mode" tfsdk:"connect_mode"`
-	Daily_api_calls             int64  `mapstructure:"daily_api_calls" tfsdk:"daily_api_calls"`
-	Domain                      string `mapstructure:"domain" tfsdk:"domain"`
-	Enable_multicurrency_lookup bool   `mapstructure:"enable_multicurrency_lookup" tfsdk:"enable_multicurrency_lookup"`
-	Enable_tooling              bool   `mapstructure:"enable_tooling" tfsdk:"enable_tooling"`
-	Enforce_api_limits          bool   `mapstructure:"enforce_api_limits" tfsdk:"enforce_api_limits"`
-	Instance_url_override       string `mapstructure:"instance_url_override" tfsdk:"instance_url_override"`
-	Username                    string `mapstructure:"username" tfsdk:"username"`
+	Connect_mode          string `mapstructure:"connect_mode" tfsdk:"connect_mode"`
+	Daily_api_calls       int64  `mapstructure:"daily_api_calls" tfsdk:"daily_api_calls"`
+	Domain                string `mapstructure:"domain" tfsdk:"domain"`
+	Enable_tooling        bool   `mapstructure:"enable_tooling" tfsdk:"enable_tooling"`
+	Enforce_api_limits    bool   `mapstructure:"enforce_api_limits" tfsdk:"enforce_api_limits"`
+	Instance_url_override string `mapstructure:"instance_url_override" tfsdk:"instance_url_override"`
+	Username              string `mapstructure:"username" tfsdk:"username"`
 }
 
 func (d *SalesforceConnectionDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -146,14 +139,13 @@ func (d *SalesforceConnectionDataSource) Read(ctx context.Context, req datasourc
 
 	var diags diag.Diagnostics
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"connect_mode":                types.StringType,
-		"daily_api_calls":             types.NumberType,
-		"domain":                      types.StringType,
-		"enable_multicurrency_lookup": types.BoolType,
-		"enable_tooling":              types.BoolType,
-		"enforce_api_limits":          types.BoolType,
-		"instance_url_override":       types.StringType,
-		"username":                    types.StringType,
+		"connect_mode":          types.StringType,
+		"daily_api_calls":       types.NumberType,
+		"domain":                types.StringType,
+		"enable_tooling":        types.BoolType,
+		"enforce_api_limits":    types.BoolType,
+		"instance_url_override": types.StringType,
+		"username":              types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)

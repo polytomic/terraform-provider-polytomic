@@ -55,4 +55,6 @@ state before it will take effect on a destroy operation.
 
 - `api_key` (String, Sensitive) API key
 
+    PartnerPage API key used by both the legacy and directory APIs.
+
 

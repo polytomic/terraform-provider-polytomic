@@ -70,6 +70,15 @@ var VoucherifySchema = schema.Schema{
 						stringplanmodifier.UseStateForUnknown(),
 					},
 				},
+				"ratelimit_rpm": schema.Int64Attribute{
+					MarkdownDescription: `Maximum requests per minute
+
+    The maximum number of Voucherify API requests per minute Polytomic should make. When omitted, it is set to 70% of the project's limit, or 50 if that limit cannot be read.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: false,
+				},
 				"region": schema.StringAttribute{
 					MarkdownDescription: `Valid values: <code>na</code> (North America), <code>eu</code> (Europe), <code>asia</code> (Asia). Default: <code>na</code>.`,
 					Required:            true,
@@ -120,6 +129,7 @@ type VoucherifyConf struct {
 	Application_id   string `mapstructure:"application_id" tfsdk:"application_id"`
 	Management_id    string `mapstructure:"management_id" tfsdk:"management_id"`
 	Management_token string `mapstructure:"management_token" tfsdk:"management_token"`
+	Ratelimit_rpm    int64  `mapstructure:"ratelimit_rpm" tfsdk:"ratelimit_rpm"`
 	Region           string `mapstructure:"region" tfsdk:"region"`
 	Secret_key       string `mapstructure:"secret_key" tfsdk:"secret_key"`
 }
@@ -201,6 +211,7 @@ func (r *VoucherifyConnectionResource) Create(ctx context.Context, req resource.
 		"application_id":   types.StringType,
 		"management_id":    types.StringType,
 		"management_token": types.StringType,
+		"ratelimit_rpm":    types.NumberType,
 		"region":           types.StringType,
 		"secret_key":       types.StringType,
 	}, conf)
@@ -276,6 +287,7 @@ func (r *VoucherifyConnectionResource) Read(ctx context.Context, req resource.Re
 		"application_id":   types.StringType,
 		"management_id":    types.StringType,
 		"management_token": types.StringType,
+		"ratelimit_rpm":    types.NumberType,
 		"region":           types.StringType,
 		"secret_key":       types.StringType,
 	}, conf)
@@ -361,6 +373,7 @@ func (r *VoucherifyConnectionResource) Update(ctx context.Context, req resource.
 		"application_id":   types.StringType,
 		"management_id":    types.StringType,
 		"management_token": types.StringType,
+		"ratelimit_rpm":    types.NumberType,
 		"region":           types.StringType,
 		"secret_key":       types.StringType,
 	}, conf)

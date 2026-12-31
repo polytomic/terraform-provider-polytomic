@@ -47,10 +47,10 @@ var PardotSchema = schema.Schema{
 		"configuration": schema.SingleNestedAttribute{
 			Attributes: map[string]schema.Attribute{
 				"account_type": schema.StringAttribute{
-					MarkdownDescription: `Account type Valid values: <code>Production</code>, <code>Sandbox</code>, <code>Demo</code>.`,
-					Required:            false,
-					Optional:            true,
-					Computed:            true,
+					MarkdownDescription: `Account type Valid values: <code>Production</code>, <code>Sandbox</code>, <code>Demo</code>. Default: <code>Production</code>.`,
+					Required:            true,
+					Optional:            false,
+					Computed:            false,
 					Sensitive:           false,
 					Validators: []validator.String{
 						stringvalidator.OneOf("Production", "Sandbox", "Demo"),

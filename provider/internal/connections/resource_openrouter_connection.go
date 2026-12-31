@@ -55,6 +55,58 @@ var OpenrouterSchema = schema.Schema{
 						stringplanmodifier.UseStateForUnknown(),
 					},
 				},
+				"auto_add_workspaces": schema.BoolAttribute{
+					MarkdownDescription: `Automatically add new workspaces
+
+    Whether workspaces created later are added automatically.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: false,
+				},
+				"include_content": schema.BoolAttribute{
+					MarkdownDescription: `Include prompt and response content
+
+    Whether prompt and response content is included in the exported traces. Default: <code>false</code>.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: false,
+				},
+				"sampling_rate": schema.NumberAttribute{
+					MarkdownDescription: `Sampling rate
+
+    Sampling rate between 0.0001 and 1, where 1 is 100%. Default: <code>1</code>.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: false,
+				},
+				"workspaces": schema.SetNestedAttribute{
+					MarkdownDescription: `The OpenRouter workspaces to include.`,
+					Required:            false,
+					Optional:            true,
+					Computed:            true,
+					Sensitive:           false,
+					NestedObject: schema.NestedAttributeObject{
+						Attributes: map[string]schema.Attribute{
+							"label": schema.StringAttribute{
+								MarkdownDescription: ``,
+								Required:            false,
+								Optional:            true,
+								Computed:            true,
+								Sensitive:           false,
+							},
+							"value": schema.StringAttribute{
+								MarkdownDescription: ``,
+								Required:            false,
+								Optional:            true,
+								Computed:            true,
+								Sensitive:           false,
+							},
+						},
+					},
+				},
 			},
 
 			Required: true,
@@ -82,7 +134,14 @@ func (t *OpenrouterConnectionResource) Schema(ctx context.Context, req resource.
 }
 
 type OpenrouterConf struct {
-	Api_key string `mapstructure:"api_key" tfsdk:"api_key"`
+	Api_key             string `mapstructure:"api_key" tfsdk:"api_key"`
+	Auto_add_workspaces bool   `mapstructure:"auto_add_workspaces" tfsdk:"auto_add_workspaces"`
+	Include_content     bool   `mapstructure:"include_content" tfsdk:"include_content"`
+	Sampling_rate       int64  `mapstructure:"sampling_rate" tfsdk:"sampling_rate"`
+	Workspaces          []struct {
+		Label string `mapstructure:"label" tfsdk:"label"`
+		Value string `mapstructure:"value" tfsdk:"value"`
+	} `mapstructure:"workspaces" tfsdk:"workspaces"`
 }
 
 type OpenrouterConnectionResource struct {
@@ -159,7 +218,18 @@ func (r *OpenrouterConnectionResource) Create(ctx context.Context, req resource.
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"api_key": types.StringType,
+		"api_key":             types.StringType,
+		"auto_add_workspaces": types.BoolType,
+		"include_content":     types.BoolType,
+		"sampling_rate":       types.NumberType,
+		"workspaces": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -230,7 +300,18 @@ func (r *OpenrouterConnectionResource) Read(ctx context.Context, req resource.Re
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"api_key": types.StringType,
+		"api_key":             types.StringType,
+		"auto_add_workspaces": types.BoolType,
+		"include_content":     types.BoolType,
+		"sampling_rate":       types.NumberType,
+		"workspaces": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -311,7 +392,18 @@ func (r *OpenrouterConnectionResource) Update(ctx context.Context, req resource.
 	}
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"api_key": types.StringType,
+		"api_key":             types.StringType,
+		"auto_add_workspaces": types.BoolType,
+		"include_content":     types.BoolType,
+		"sampling_rate":       types.NumberType,
+		"workspaces": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
