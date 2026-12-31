@@ -73,6 +73,7 @@ func (p *Provider) Configure(ctx context.Context, req provider.ConfigureRequest,
 
 	clientProvider, err := providerclient.NewClientProvider(
 		providerclient.Options{
+			ProviderVersion: p.version,
 			DeploymentURL: cmp.Or(
 				data.DeploymentUrl.ValueString(),
 				os.Getenv(providerclient.PolytomicDeploymentURL),

@@ -46,10 +46,11 @@ const (
 )
 
 type Options struct {
-	DeploymentKey string
-	DeploymentURL string
-	PartnerKey    string
-	APIKey        string
+	DeploymentKey   string
+	DeploymentURL   string
+	PartnerKey      string
+	APIKey          string
+	ProviderVersion string
 }
 
 func (o Options) Validate() error {
@@ -162,7 +163,6 @@ func (p *Provider) Client(ctx context.Context, org string) (*ptclient.Client, er
 	}
 	if p.opts.PartnerKey != "" || p.opts.DeploymentKey != "" {
 		headers := http.Header{
-			"User-Agent": []string{UserAgent},
 			// Use Basic Auth with organization ID as username and partner key as password
 			"Authorization": []string{
 				"Basic " + basicAuth(orgID.String(), cmp.Or(p.opts.PartnerKey, p.opts.DeploymentKey)),
@@ -172,6 +172,7 @@ func (p *Provider) Client(ctx context.Context, org string) (*ptclient.Client, er
 		p.clients[orgID] = ptclient.NewClient(
 			ptoption.WithBaseURL(p.opts.DeploymentURL),
 			ptoption.WithHTTPHeader(headers),
+			ptoption.WithHTTPClient(&http.Client{Transport: userAgentTransport{version: p.opts.ProviderVersion}}),
 			ptoption.WithVersion(pointer.ToString(APIVersion)),
 			ptoption.WithMaxAttempts(1),
 		)
@@ -183,16 +184,12 @@ func (p *Provider) Client(ctx context.Context, org string) (*ptclient.Client, er
 
 // client returns a Polytomic HTTP client configured using the provider options.
 func (p *Provider) client() (*ptclient.Client, error) {
-	headers := http.Header{
-		"User-Agent": []string{UserAgent},
-	}
-
 	if p.opts.APIKey != "" {
 		// construct a client with the API key
 		return ptclient.NewClient(
 			ptoption.WithBaseURL(p.opts.DeploymentURL),
 			ptoption.WithToken(p.opts.APIKey),
-			ptoption.WithHTTPHeader(headers),
+			ptoption.WithHTTPClient(&http.Client{Transport: userAgentTransport{version: p.opts.ProviderVersion}}),
 			ptoption.WithVersion(pointer.ToString(APIVersion)),
 			ptoption.WithMaxAttempts(1),
 		), nil
@@ -205,13 +202,25 @@ func (p *Provider) client() (*ptclient.Client, error) {
 			ptoption.WithToken(
 				cmp.Or(p.opts.PartnerKey, p.opts.DeploymentKey),
 			),
-			ptoption.WithHTTPHeader(headers),
+			ptoption.WithHTTPClient(&http.Client{Transport: userAgentTransport{version: p.opts.ProviderVersion}}),
 			ptoption.WithVersion(pointer.ToString(APIVersion)),
 			ptoption.WithMaxAttempts(1),
 		), nil
 	}
 
 	return nil, errors.New("no valid authentication method found")
+}
+
+type userAgentTransport struct {
+	version string
+}
+
+func (t userAgentTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// The SDK overwrites User-Agent after applying WithHTTPHeader, so set it
+	// at the transport layer. Clone the request to leave the caller's headers intact.
+	req = req.Clone(req.Context())
+	req.Header.Set("User-Agent", UserAgent+"/"+cmp.Or(t.version, "dev"))
+	return http.DefaultTransport.RoundTrip(req)
 }
 
 func (p *Provider) PartnerClient() (*ptclient.Client, error) {
