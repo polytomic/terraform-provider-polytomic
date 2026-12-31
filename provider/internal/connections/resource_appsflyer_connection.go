@@ -44,21 +44,50 @@ var AppsflyerSchema = schema.Schema{
 		"configuration": schema.SingleNestedAttribute{
 			Attributes: map[string]schema.Attribute{
 				"api_key": schema.StringAttribute{
-					MarkdownDescription: `API key`,
-					Required:            true,
-					Optional:            false,
-					Computed:            false,
-					Sensitive:           true,
+					MarkdownDescription: `API key
+
+    AppsFlyer API V2 token.`,
+					Required:  true,
+					Optional:  false,
+					Computed:  false,
+					Sensitive: true,
 					PlanModifiers: []planmodifier.String{
 						stringplanmodifier.UseStateForUnknown(),
 					},
 				},
-				"app_id": schema.StringAttribute{
-					MarkdownDescription: `App ID`,
+				"applications": schema.SetNestedAttribute{
+					MarkdownDescription: `The AppsFlyer applications to sync. Each value is an App ID.`,
 					Required:            true,
 					Optional:            false,
 					Computed:            false,
 					Sensitive:           false,
+					NestedObject: schema.NestedAttributeObject{
+						Attributes: map[string]schema.Attribute{
+							"label": schema.StringAttribute{
+								MarkdownDescription: ``,
+								Required:            false,
+								Optional:            true,
+								Computed:            true,
+								Sensitive:           false,
+							},
+							"value": schema.StringAttribute{
+								MarkdownDescription: ``,
+								Required:            false,
+								Optional:            true,
+								Computed:            true,
+								Sensitive:           false,
+							},
+						},
+					},
+				},
+				"auto_add_applications": schema.BoolAttribute{
+					MarkdownDescription: `Automatically add new applications
+
+    Add applications that AppsFlyer starts returning for this API key to the applications synced. Disabled by default.`,
+					Required:  false,
+					Optional:  true,
+					Computed:  true,
+					Sensitive: false,
 				},
 			},
 
@@ -87,8 +116,12 @@ func (t *AppsflyerConnectionResource) Schema(ctx context.Context, req resource.S
 }
 
 type AppsflyerConf struct {
-	Api_key string `mapstructure:"api_key" tfsdk:"api_key"`
-	App_id  string `mapstructure:"app_id" tfsdk:"app_id"`
+	Api_key      string `mapstructure:"api_key" tfsdk:"api_key"`
+	Applications []struct {
+		Label string `mapstructure:"label" tfsdk:"label"`
+		Value string `mapstructure:"value" tfsdk:"value"`
+	} `mapstructure:"applications" tfsdk:"applications"`
+	Auto_add_applications bool `mapstructure:"auto_add_applications" tfsdk:"auto_add_applications"`
 }
 
 type AppsflyerConnectionResource struct {
@@ -166,7 +199,15 @@ func (r *AppsflyerConnectionResource) Create(ctx context.Context, req resource.C
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"api_key": types.StringType,
-		"app_id":  types.StringType,
+		"applications": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
+		"auto_add_applications": types.BoolType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -238,7 +279,15 @@ func (r *AppsflyerConnectionResource) Read(ctx context.Context, req resource.Rea
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"api_key": types.StringType,
-		"app_id":  types.StringType,
+		"applications": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
+		"auto_add_applications": types.BoolType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -320,7 +369,15 @@ func (r *AppsflyerConnectionResource) Update(ctx context.Context, req resource.U
 
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"api_key": types.StringType,
-		"app_id":  types.StringType,
+		"applications": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
+		"auto_add_applications": types.BoolType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)

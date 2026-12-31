@@ -52,7 +52,7 @@ func (d *AwsathenaConnectionDataSource) Schema(ctx context.Context, req datasour
 			"configuration": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
 					"access_id": schema.StringAttribute{
-						MarkdownDescription: `AWS access ID`,
+						MarkdownDescription: `AWS access key ID`,
 						Computed:            true,
 					},
 					"auth_mode": schema.StringAttribute{

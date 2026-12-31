@@ -51,9 +51,27 @@ func (d *AppsflyerConnectionDataSource) Schema(ctx context.Context, req datasour
 			},
 			"configuration": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
-					"app_id": schema.StringAttribute{
-						MarkdownDescription: `App ID`,
+					"applications": schema.SetNestedAttribute{
+						MarkdownDescription: `The AppsFlyer applications to sync. Each value is an App ID.`,
 						Computed:            true,
+						NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"label": schema.StringAttribute{
+									MarkdownDescription: ``,
+									Computed:            true,
+								},
+								"value": schema.StringAttribute{
+									MarkdownDescription: ``,
+									Computed:            true,
+								},
+							},
+						},
+					},
+					"auto_add_applications": schema.BoolAttribute{
+						MarkdownDescription: `Automatically add new applications
+
+    Add applications that AppsFlyer starts returning for this API key to the applications synced. Disabled by default.`,
+						Computed: true,
 					},
 				},
 				Optional: true,
@@ -63,7 +81,11 @@ func (d *AppsflyerConnectionDataSource) Schema(ctx context.Context, req datasour
 }
 
 type AppsflyerDataSourceConf struct {
-	App_id string `mapstructure:"app_id" tfsdk:"app_id"`
+	Applications []struct {
+		Label string `mapstructure:"label" tfsdk:"label"`
+		Value string `mapstructure:"value" tfsdk:"value"`
+	} `mapstructure:"applications" tfsdk:"applications"`
+	Auto_add_applications bool `mapstructure:"auto_add_applications" tfsdk:"auto_add_applications"`
 }
 
 func (d *AppsflyerConnectionDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -101,7 +123,15 @@ func (d *AppsflyerConnectionDataSource) Read(ctx context.Context, req datasource
 
 	var diags diag.Diagnostics
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
-		"app_id": types.StringType,
+		"applications": types.SetType{
+			ElemType: types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"label": types.StringType,
+					"value": types.StringType,
+				},
+			},
+		},
+		"auto_add_applications": types.BoolType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)

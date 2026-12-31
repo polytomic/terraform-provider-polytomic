@@ -47,7 +47,7 @@ var AwsathenaSchema = schema.Schema{
 		"configuration": schema.SingleNestedAttribute{
 			Attributes: map[string]schema.Attribute{
 				"access_id": schema.StringAttribute{
-					MarkdownDescription: `AWS access ID`,
+					MarkdownDescription: `AWS access key ID`,
 					Required:            false,
 					Optional:            true,
 					Computed:            true,

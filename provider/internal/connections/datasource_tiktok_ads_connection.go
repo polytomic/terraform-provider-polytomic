@@ -71,12 +71,6 @@ func (d *Tiktok_adsConnectionDataSource) Schema(ctx context.Context, req datasou
 						MarkdownDescription: `Connected user`,
 						Computed:            true,
 					},
-					"custom_reports": schema.StringAttribute{
-						MarkdownDescription: `Custom reports
-
-    One report per line. Format: name:report_level:aggregate:dimensions:metrics. Example: my_report:auction_basic_campaign:daily:campaign_id,country_code:spend,impressions,clicks`,
-						Computed: true,
-					},
 				},
 				Optional: true,
 			},
@@ -90,7 +84,6 @@ type Tiktok_adsDataSourceConf struct {
 		Value string `mapstructure:"value" tfsdk:"value"`
 	} `mapstructure:"advertisers" tfsdk:"advertisers"`
 	Connected_user string `mapstructure:"connected_user" tfsdk:"connected_user"`
-	Custom_reports string `mapstructure:"custom_reports" tfsdk:"custom_reports"`
 }
 
 func (d *Tiktok_adsConnectionDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -137,7 +130,6 @@ func (d *Tiktok_adsConnectionDataSource) Read(ctx context.Context, req datasourc
 			},
 		},
 		"connected_user": types.StringType,
-		"custom_reports": types.StringType,
 	}, conf)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)

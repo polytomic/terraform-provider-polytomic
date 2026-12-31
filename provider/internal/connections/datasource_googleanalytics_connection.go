@@ -59,12 +59,6 @@ func (d *GoogleanalyticsConnectionDataSource) Schema(ctx context.Context, req da
 						MarkdownDescription: `Automatically add new properties`,
 						Computed:            true,
 					},
-					"custom_reports": schema.StringAttribute{
-						MarkdownDescription: `Custom reports
-
-    One report per line. Format is a report name followed by a comma-separated list of fields. e.g. newUsersByDay:date,newUsers`,
-						Computed: true,
-					},
 					"properties": schema.SetNestedAttribute{
 						MarkdownDescription: ``,
 						Computed:            true,
@@ -95,7 +89,6 @@ func (d *GoogleanalyticsConnectionDataSource) Schema(ctx context.Context, req da
 type GoogleanalyticsDataSourceConf struct {
 	Auth_method         string `mapstructure:"auth_method" tfsdk:"auth_method"`
 	Auto_add_properties bool   `mapstructure:"auto_add_properties" tfsdk:"auto_add_properties"`
-	Custom_reports      string `mapstructure:"custom_reports" tfsdk:"custom_reports"`
 	Properties          []struct {
 		Label string `mapstructure:"label" tfsdk:"label"`
 		Value string `mapstructure:"value" tfsdk:"value"`
@@ -140,7 +133,6 @@ func (d *GoogleanalyticsConnectionDataSource) Read(ctx context.Context, req data
 	data.Configuration, diags = types.ObjectValueFrom(ctx, map[string]attr.Type{
 		"auth_method":         types.StringType,
 		"auto_add_properties": types.BoolType,
-		"custom_reports":      types.StringType,
 		"properties": types.SetType{
 			ElemType: types.ObjectType{
 				AttrTypes: map[string]attr.Type{

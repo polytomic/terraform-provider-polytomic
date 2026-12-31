@@ -83,15 +83,6 @@ var GoogleanalyticsSchema = schema.Schema{
 						stringplanmodifier.UseStateForUnknown(),
 					},
 				},
-				"custom_reports": schema.StringAttribute{
-					MarkdownDescription: `Custom reports
-
-    One report per line. Format is a report name followed by a comma-separated list of fields. e.g. newUsersByDay:date,newUsers`,
-					Required:  false,
-					Optional:  true,
-					Computed:  true,
-					Sensitive: false,
-				},
 				"oauth_refresh_token": schema.StringAttribute{
 					MarkdownDescription: ``,
 					Required:            false,
@@ -175,7 +166,6 @@ type GoogleanalyticsConf struct {
 	Auto_add_properties bool   `mapstructure:"auto_add_properties" tfsdk:"auto_add_properties"`
 	Client_id           string `mapstructure:"client_id" tfsdk:"client_id"`
 	Client_secret       string `mapstructure:"client_secret" tfsdk:"client_secret"`
-	Custom_reports      string `mapstructure:"custom_reports" tfsdk:"custom_reports"`
 	Oauth_refresh_token string `mapstructure:"oauth_refresh_token" tfsdk:"oauth_refresh_token"`
 	Properties          []struct {
 		Label string `mapstructure:"label" tfsdk:"label"`
@@ -263,7 +253,6 @@ func (r *GoogleanalyticsConnectionResource) Create(ctx context.Context, req reso
 		"auto_add_properties": types.BoolType,
 		"client_id":           types.StringType,
 		"client_secret":       types.StringType,
-		"custom_reports":      types.StringType,
 		"oauth_refresh_token": types.StringType,
 		"properties": types.SetType{
 			ElemType: types.ObjectType{
@@ -349,7 +338,6 @@ func (r *GoogleanalyticsConnectionResource) Read(ctx context.Context, req resour
 		"auto_add_properties": types.BoolType,
 		"client_id":           types.StringType,
 		"client_secret":       types.StringType,
-		"custom_reports":      types.StringType,
 		"oauth_refresh_token": types.StringType,
 		"properties": types.SetType{
 			ElemType: types.ObjectType{
@@ -445,7 +433,6 @@ func (r *GoogleanalyticsConnectionResource) Update(ctx context.Context, req reso
 		"auto_add_properties": types.BoolType,
 		"client_id":           types.StringType,
 		"client_secret":       types.StringType,
-		"custom_reports":      types.StringType,
 		"oauth_refresh_token": types.StringType,
 		"properties": types.SetType{
 			ElemType: types.ObjectType{

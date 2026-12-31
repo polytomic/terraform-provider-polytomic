@@ -54,6 +54,23 @@ state before it will take effect on a destroy operation.
 #### Required
 
 - `api_key` (String, Sensitive) API key
-- `app_id` (String) App ID
+
+    AppsFlyer API V2 token.
+- `applications` (Attributes Set) The AppsFlyer applications to sync. Each value is an App ID. See [below for nested schema](#nestedatt--configuration--applications).
+
+#### Optional
+
+- `auto_add_applications` (Boolean) Automatically add new applications
+
+    Add applications that AppsFlyer starts returning for this API key to the applications synced. Disabled by default.
+
+
+<a id="nestedatt--configuration--applications"></a>
+### Nested Schema for `configuration.applications`
+
+#### Optional
+
+- `label` (String)
+- `value` (String)
 
 

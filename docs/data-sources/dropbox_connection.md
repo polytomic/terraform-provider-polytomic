@@ -48,7 +48,7 @@ Read-Only:
 - `single_table_file_format` (String) File format Valid values: <code>csv</code> (CSV), <code>json</code> (JSON), <code>parquet</code> (Parquet). Default: <code>csv</code>.
 - `single_table_file_formats` (Set of String) File formats
 
-    File formats that may be present across different tables Default: <code>[[csv]]</code>.
+    File formats that may be present across different tables Default: <code>[csv]</code>.
 - `single_table_name` (String) Collection name
 - `skip_lines` (Number) Skip first lines
 
